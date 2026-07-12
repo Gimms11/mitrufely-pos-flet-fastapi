@@ -1,6 +1,6 @@
 """Branded dialogs. Replace fixed-width AlertDialogs rebuilt per view."""
 import flet as ft
-from app.design_system import BONE, BURGUNDY, INK, OUTLINE_VARIANT, RADIUS_LG, SP_4, SP_6
+from app.design_system import INK
 from app.ui.buttons import PrimaryButton, SecondaryButton, DestructiveButton
 
 

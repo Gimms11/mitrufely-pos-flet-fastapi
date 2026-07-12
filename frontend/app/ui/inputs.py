@@ -1,8 +1,7 @@
 """Branded form inputs. Replace repeated border_color=PRIMARY/focused_border_color blocks."""
 import flet as ft
-from app.design_system import BURGUNDY, BURGUNDY_DARK, ERROR, INK_500, RADIUS_MD
-from app.widgets.forms import (validate_money, validate_dni, validate_ruc,
-                               validate_required, validate_int)
+from app.design_system import BURGUNDY, INK_500, RADIUS_MD
+from app.widgets.forms import (validate_money, validate_dni, validate_ruc, validate_int)
 
 
 class FormField(ft.TextField):
