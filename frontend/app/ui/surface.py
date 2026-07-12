@@ -1,8 +1,8 @@
 """Surface containers: SurfaceCard (elevated card) and Panel (bordered sub-section)."""
 import flet as ft
 from app.design_system import (
-    BONE, CREAM, OUTLINE, OUTLINE_VARIANT, INK, ELEVATION_1, ELEVATION_0,
-    RADIUS_MD, RADIUS_LG, CARD_PADDING, SP_4, SP_5, anim, MOTION_NORMAL,
+    BONE, CREAM, OUTLINE_VARIANT, ELEVATION_1, ELEVATION_0,
+    RADIUS_MD, CARD_PADDING, SP_4, anim, MOTION_NORMAL,
     ROLE_H2, ROLE_BODY_SM,
 )
 

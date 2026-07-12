@@ -15,7 +15,7 @@ def _state_color(base, hover=None):
 
 class PrimaryButton(ft.ElevatedButton):
     """Orange CTA. Use for the single most important action per screen."""
-    def __init__(self, text, *, on_click=None, icon=None, leading=None, trailing=None,
+    def __init__(self, text, *, on_click=None, icon=None,
                  full_width=False, loading=False, size="md", disabled=False):
         h = {"sm": 36, "md": 44, "lg": 52}[size]
         super().__init__(
@@ -66,10 +66,11 @@ class GhostButton(ft.TextButton):
 
 class DestructiveButton(ft.ElevatedButton):
     """Error-red destructive action (delete, void sale)."""
-    def __init__(self, text, *, on_click=None, icon=None, full_width=False, size="md"):
+    def __init__(self, text, *, on_click=None, icon=None, full_width=False, size="md",
+                 disabled=False):
         h = {"sm": 36, "md": 44, "lg": 52}[size]
         super().__init__(
-            text, on_click=on_click, icon=icon, height=h,
+            text, on_click=on_click, icon=icon, disabled=disabled, height=h,
             style=ft.ButtonStyle(
                 bgcolor=_state_color(ERROR, "#8E1D17"),
                 color=BONE, elevation={ft.ControlState.DEFAULT: 2, ft.ControlState.HOVERED: 4},
