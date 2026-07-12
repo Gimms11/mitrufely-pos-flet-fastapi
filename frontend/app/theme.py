@@ -1,30 +1,39 @@
-# Paleta base de la marca MitrufelyPOS
-PRIMARY = "#2E7D32"
-PRIMARY_DARK = "#1B5E20"
-ACCENT = "#FF6F00"
-BACKGROUND = "#F5F5F5"
-SURFACE = "#FFFFFF"
-ERROR = "#D32F2F"
-WARNING = "#FBC02D"
-SUCCESS = "#388E3C"
-INFO = "#1976D2"
-TEXT_PRIMARY = "#212121"
-TEXT_SECONDARY = "#757575"
-# Color de texto/icono sobre fondos claros (p.ej. SnackBar warning)
-ON_SURFACE = "#212121"
+"""COMPATIBILITY SHIM — do not import from here in new code.
 
-# --- Constantes auxiliares de estilo (unifican el aspecto entre vistas) ---
-CARD_RADIUS = 12  # radio estandar de tarjetas y contenedores
-CARD_PADDING = 20  # padding interior estandar de tarjetas
-SECTION_PADDING = 30  # padding del area de contenido principal del dashboard
+Re-exports the legacy token names (PRIMARY, ACCENT, ...) pointing at the NEW
+Mitrufely design-system tokens so existing view imports keep working during
+the Phase 4 migration. This file is DELETED at the end of Phase 4.
 
-import flet as ft  # noqa: E402
+New code MUST import from `app.design_system`.
+"""
+import flet as ft
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    ORANGE as ACCENT,
+    CREAM as BACKGROUND,
+    BONE as SURFACE,
+    INK as TEXT_PRIMARY,
+    INK_500 as TEXT_SECONDARY,
+    INK as ON_SURFACE,
+    ERROR,
+    WARNING,
+    SUCCESS,
+    BURGUNDY as INFO,
+)
+from app.design_system import RADIUS_MD as CARD_RADIUS
+from app.design_system import CARD_PADDING
+from app.design_system import SECTION_PADDING
 
 
 def card_shadow():
-    """Sombra suave estandar para tarjetas y contenedores elevados."""
-    return ft.BoxShadow(
-        spread_radius=1,
-        blur_radius=10,
-        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-    )
+    """Sombra suave estandar (compat). New code: use ELEVATION_1."""
+    from app.design_system import ELEVATION_1
+    return ELEVATION_1[0]
+
+
+__all__ = [
+    "PRIMARY", "PRIMARY_DARK", "ACCENT", "BACKGROUND", "SURFACE", "ERROR",
+    "WARNING", "SUCCESS", "INFO", "TEXT_PRIMARY", "TEXT_SECONDARY", "ON_SURFACE",
+    "CARD_RADIUS", "CARD_PADDING", "SECTION_PADDING", "card_shadow",
+]
