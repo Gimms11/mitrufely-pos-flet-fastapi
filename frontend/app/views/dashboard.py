@@ -53,6 +53,7 @@ class DashboardView:
             ],
             expand=True,
             spacing=0,
+            vertical_alignment=ft.CrossAxisAlignment.STRETCH,
         )
 
     async def _check_turno_actual(self):
@@ -241,7 +242,6 @@ class DashboardView:
 
     def _create_stat_card(self, title, value, subtext, icon, color, on_click=None):
         return ft.Container(
-            expand=True,
             bgcolor=ft.Colors.WHITE,
             padding=20,
             border_radius=12,
@@ -250,6 +250,7 @@ class DashboardView:
                 blur_radius=10,
                 color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
             ),
+            col={"xs": 12, "sm": 6, "md": 3},
             on_click=on_click,
             on_hover=lambda e: setattr(e.control, "bgcolor", ft.Colors.GREY_50 if e.data == "true" else ft.Colors.WHITE) or e.control.update() if on_click else None,
             content=ft.Row(
@@ -285,7 +286,7 @@ class DashboardView:
         )
 
     def _build_dashboard_tab(self):
-        self.kpis_row = ft.Row(spacing=20)
+        self.kpis_row = ft.ResponsiveRow(spacing=20, run_spacing=20)
         self.top_products_col = ft.Column(expand=True)
         self.hourly_chart_col = ft.Column(expand=True)
         self.alerts_col = ft.Column(expand=True)
@@ -315,13 +316,14 @@ class DashboardView:
                 ft.Container(height=15),
                 self.kpis_row,
                 ft.Container(height=20),
-                ft.Row(
+                ft.ResponsiveRow(
                     [
                         ft.Container(
-                            expand=3,
+                            col={"xs": 12, "lg": 4},
                             bgcolor=ft.Colors.WHITE,
                             padding=20,
                             border_radius=12,
+                            height=320,
                             shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
                             content=ft.Column(
                                 [
@@ -332,10 +334,11 @@ class DashboardView:
                             ),
                         ),
                         ft.Container(
-                            expand=3,
+                            col={"xs": 12, "lg": 4},
                             bgcolor=ft.Colors.WHITE,
                             padding=20,
                             border_radius=12,
+                            height=320,
                             shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
                             content=ft.Column(
                                 [
@@ -346,10 +349,11 @@ class DashboardView:
                             ),
                         ),
                         ft.Container(
-                            expand=4,
+                            col={"xs": 12, "lg": 4},
                             bgcolor=ft.Colors.WHITE,
                             padding=20,
                             border_radius=12,
+                            height=320,
                             shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
                             content=ft.Column(
                                 [
@@ -361,12 +365,12 @@ class DashboardView:
                         ),
                     ],
                     spacing=20,
-                    alignment=ft.MainAxisAlignment.START,
-                    vertical_alignment=ft.CrossAxisAlignment.START,
+                    run_spacing=20,
                 ),
             ],
             spacing=0,
             scroll=ft.ScrollMode.AUTO,
+            expand=True,
         )
         
         self.dashboard_container = ft.Container(
