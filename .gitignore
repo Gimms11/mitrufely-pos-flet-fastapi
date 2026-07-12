@@ -1,0 +1,33 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.log
+
+# Entornos virtuales
+.venv/
+venv/
+backend/.venv/
+frontend/.venv/
+
+# Bases de datos sqlite locales
+*.db
+*.sqlite3
+
+# Configuración local y secretos
+.env
+_access_token_
+
+# Carpetas de editores e IDEs
+.idea/
+.vscode/
+.opencode/
+.opencode.json
+
+# Archivos de reportes y caches de testing/herramientas
+.pytest_cache/
+.ruff_cache/
+graphify-out/
+alembic/versions/*.pyc
