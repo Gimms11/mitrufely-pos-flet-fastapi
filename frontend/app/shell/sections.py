@@ -38,12 +38,12 @@ def sections_for_role(role: str):
     return [(k, l, i, g) for (k, l, i, g, roles) in SECTIONS if role in roles]
 
 
-def build_section_view(section: str, page, on_logout=None):
+def build_section_view(section: str, page, on_logout=None, on_navigate=None):
     """Factory: returns the ft.Control for a section. Preserves each view's
     public facade (XView(page, ...).build())."""
     if section == DASHBOARD:
         from app.views.dashboard import DashboardView
-        return DashboardView(page, on_logout=on_logout).build()
+        return DashboardView(page, on_logout=on_logout, on_navigate=on_navigate).build()
     if section == POS:
         from app.views.pos import POSView
         return POSView(page).build()
@@ -76,4 +76,4 @@ def build_section_view(section: str, page, on_logout=None):
         return LogsView(page).build()
     # Fallback
     from app.views.dashboard import DashboardView
-    return DashboardView(page, on_logout=on_logout).build()
+    return DashboardView(page, on_logout=on_logout, on_navigate=on_navigate).build()

@@ -18,7 +18,7 @@ class AppShell:
     def build(self):
         self.sidebar = Sidebar(page=self.page, on_navigate=self._navigate, on_logout=self.on_logout)
         self.topbar = Topbar(page=self.page, on_turn_click=lambda e: self._navigate(CAJA))
-        initial = build_section_view(app_state.current_section, self.page, on_logout=self.on_logout)
+        initial = build_section_view(app_state.current_section, self.page, on_logout=self.on_logout, on_navigate=self._navigate)
         self.switcher = ft.AnimatedSwitcher(
             ft.Container(content=initial, expand=True, padding=SP_6, bgcolor=CREAM),
             transition=ft.AnimatedSwitcherTransition.FADE,
@@ -42,7 +42,7 @@ class AppShell:
     def _navigate(self, section: str):
         app_state.current_section = section
         # Rebuild content (sidebar refreshes its own highlight; topbar updates title in place)
-        new_view = build_section_view(section, self.page, on_logout=self.on_logout)
+        new_view = build_section_view(section, self.page, on_logout=self.on_logout, on_navigate=self._navigate)
         self.switcher.content = ft.Container(content=new_view, expand=True, padding=SP_6, bgcolor=CREAM)
         self.topbar.set_title(section)
         self.sidebar.refresh_highlight()
