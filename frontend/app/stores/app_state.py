@@ -10,6 +10,7 @@ class AppState:
     user_role: Optional[str] = None
     turno_abierto: bool = False
     turno_id: Optional[int] = None
+    current_section: str = "Dashboard"
 
     @property
     def is_authenticated(self) -> bool:
@@ -22,6 +23,7 @@ class AppState:
         self.user_role = None
         self.turno_abierto = False
         self.turno_id = None
+        self.current_section = "Dashboard"
 
 
 app_state = AppState()
