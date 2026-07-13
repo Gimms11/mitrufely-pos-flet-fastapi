@@ -1,16 +1,15 @@
 import logging
+from datetime import datetime
 import flet as ft
 from app.stores.app_state import app_state
-from app.theme import (
-    PRIMARY,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
-    SUCCESS,
-    ERROR,
-    WARNING,
+from app.design_system import (
+    BURGUNDY, ORANGE, INK, INK_500, OUTLINE_VARIANT,
+    SUCCESS, ERROR, WARNING, BONE, PRIMARY,
+    TEXT_PRIMARY, TEXT_SECONDARY,
 )
+from app.ui import SurfaceCard
+from app.components import StatCard
 from app.utils import format_money, safe_float
-
 
 
 class DashboardView:
@@ -23,56 +22,16 @@ class DashboardView:
     def build(self):
         return self._build_dashboard_tab()
 
-    def _create_stat_card(self, title, value, subtext, icon, color, on_click=None):
-        return ft.Container(
-            bgcolor=ft.Colors.WHITE,
-            padding=20,
-            border_radius=12,
-            shadow=ft.BoxShadow(
-                spread_radius=1,
-                blur_radius=10,
-                color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-            ),
-            col={"xs": 12, "sm": 6, "md": 3},
-            on_click=on_click,
-            on_hover=lambda e: setattr(e.control, "bgcolor", ft.Colors.GREY_50 if e.data == "true" else ft.Colors.WHITE) or e.control.update() if on_click else None,
-            content=ft.Row(
-                [
-                    ft.Column(
-                        [
-                            ft.Text(
-                                title,
-                                size=14,
-                                color=TEXT_SECONDARY,
-                                weight=ft.FontWeight.W_500,
-                            ),
-                            ft.Text(
-                                value,
-                                size=24,
-                                weight=ft.FontWeight.BOLD,
-                                color=TEXT_PRIMARY,
-                            ),
-                            ft.Text(subtext, size=11, color=color),
-                        ],
-                        spacing=4,
-                        expand=True,
-                    ),
-                    ft.Container(
-                        padding=12,
-                        bgcolor=ft.Colors.with_opacity(0.1, color),
-                        border_radius=10,
-                        content=ft.Icon(icon, color=color, size=28),
-                    ),
-                ],
-                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            ),
-        )
-
     def _build_dashboard_tab(self):
         self.kpis_row = ft.ResponsiveRow(spacing=20, run_spacing=20)
         self.top_products_col = ft.Column(expand=True)
         self.hourly_chart_col = ft.Column(expand=True)
         self.alerts_col = ft.Column(expand=True)
+
+        self.last_updated_text = ft.Text(
+            f"Actualizado: {datetime.now().strftime('%H:%M:%S')}",
+            size=11, color=INK_500,
+        )
 
         self.dashboard_content_area = ft.Column(
             [
@@ -93,8 +52,12 @@ class DashboardView:
                                 ),
                             ],
                             spacing=4,
-                        )
-                    ]
+                            expand=True,
+                        ),
+                        self.last_updated_text,
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    vertical_alignment=ft.CrossAxisAlignment.END,
                 ),
                 ft.Container(height=15),
                 self.kpis_row,
@@ -103,47 +66,29 @@ class DashboardView:
                     [
                         ft.Container(
                             col={"xs": 12, "lg": 4},
-                            bgcolor=ft.Colors.WHITE,
-                            padding=20,
-                            border_radius=12,
                             height=320,
-                            shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
-                            content=ft.Column(
-                                [
-                                    ft.Text("Top 5 Productos Vendidos Hoy", size=16, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
-                                    ft.Container(height=10),
-                                    self.top_products_col,
-                                ]
+                            content=SurfaceCard(
+                                title="Top 5 Productos Vendidos Hoy",
+                                content=self.top_products_col,
+                                expand=True,
                             ),
                         ),
                         ft.Container(
                             col={"xs": 12, "lg": 4},
-                            bgcolor=ft.Colors.WHITE,
-                            padding=20,
-                            border_radius=12,
                             height=320,
-                            shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
-                            content=ft.Column(
-                                [
-                                    ft.Text("Ventas por Hora (Hoy)", size=16, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
-                                    ft.Container(height=10),
-                                    self.hourly_chart_col,
-                                ]
+                            content=SurfaceCard(
+                                title="Ventas por Hora (Hoy)",
+                                content=self.hourly_chart_col,
+                                expand=True,
                             ),
                         ),
                         ft.Container(
                             col={"xs": 12, "lg": 4},
-                            bgcolor=ft.Colors.WHITE,
-                            padding=20,
-                            border_radius=12,
                             height=320,
-                            shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
-                            content=ft.Column(
-                                [
-                                    ft.Text("Alertas Críticas de Inventario", size=16, weight=ft.FontWeight.BOLD, color=TEXT_PRIMARY),
-                                    ft.Container(height=10),
-                                    self.alerts_col,
-                                ]
+                            content=SurfaceCard(
+                                title="Alertas Críticas de Inventario",
+                                content=self.alerts_col,
+                                expand=True,
                             ),
                         ),
                     ],
@@ -237,38 +182,38 @@ class DashboardView:
 
         # Render KPI Cards
         self.kpis_row.controls = [
-            self._create_stat_card(
-                "Ventas del Día",
-                format_money(sales_total),
-                f"{sales_count} transacciones hoy",
-                ft.Icons.ATTACH_MONEY,
-                SUCCESS,
-                on_click=lambda e: self.on_navigate("Reportes") if self.on_navigate else None
+            StatCard(
+                title="Ventas del Día",
+                value=format_money(sales_total),
+                subtext=f"{sales_count} transacciones hoy",
+                icon=ft.Icons.ATTACH_MONEY,
+                color=SUCCESS,
+                on_click=lambda e: self.on_navigate("Reportes") if self.on_navigate else None,
             ),
-            self._create_stat_card(
-                "Caja Actual",
-                format_money(saldo_caja) if turno_abierto else "CERRADA",
-                f"Caja: {caja_name}" if turno_abierto else "Turno no iniciado",
-                ft.Icons.ACCOUNT_BALANCE_WALLET,
-                SUCCESS if turno_abierto else ft.Colors.GREY_500,
-                on_click=lambda e: self.on_navigate("Caja") if self.on_navigate else None
+            StatCard(
+                title="Caja Actual",
+                value=format_money(saldo_caja) if turno_abierto else "CERRADA",
+                subtext=f"Caja: {caja_name}" if turno_abierto else "Turno no iniciado",
+                icon=ft.Icons.ACCOUNT_BALANCE_WALLET,
+                color=SUCCESS if turno_abierto else INK_500,
+                on_click=lambda e: self.on_navigate("Caja") if self.on_navigate else None,
             ),
-            self._create_stat_card(
-                "Productos Stock Bajo",
-                f"{stock_bajo_count} Prod.",
-                "Requieren reabastecimiento" if stock_bajo_count > 0 else "Inventario óptimo",
-                ft.Icons.WARNING_AMBER,
-                ERROR if stock_bajo_count > 0 else SUCCESS,
-                on_click=lambda e: self.on_navigate("Productos") if self.on_navigate else None
+            StatCard(
+                title="Productos Stock Bajo",
+                value=f"{stock_bajo_count} Prod.",
+                subtext="Requieren reabastecimiento" if stock_bajo_count > 0 else "Inventario óptimo",
+                icon=ft.Icons.WARNING_AMBER,
+                color=ERROR if stock_bajo_count > 0 else SUCCESS,
+                on_click=lambda e: self.on_navigate("Productos") if self.on_navigate else None,
             ),
-            self._create_stat_card(
-                "Puntos Activos",
-                f"{puntos_total} Pts",
-                "Puntos en circulación",
-                ft.Icons.CARD_GIFTCARD,
-                PRIMARY,
-                on_click=lambda e: self.on_navigate("Puntos") if self.on_navigate else None
-            )
+            StatCard(
+                title="Puntos Activos",
+                value=f"{puntos_total} Pts",
+                subtext="Puntos en circulación",
+                icon=ft.Icons.CARD_GIFTCARD,
+                color=PRIMARY,
+                on_click=lambda e: self.on_navigate("Puntos") if self.on_navigate else None,
+            ),
         ]
 
         # 2. Render Top Products Ranking
@@ -336,33 +281,39 @@ class DashboardView:
                     pass
 
         max_hour_val = max(hours_dict.values()) if hours_dict else 0.0
-        chart_items_list = []
         has_sales_today = any(v > 0 for v in hours_dict.values())
 
         if has_sales_today:
+            max_val = max_hour_val if max_hour_val > 0 else 1.0
+            groups = []
             for hr in sorted(hours_dict.keys()):
                 val = hours_dict[hr]
-                bar_width = (val / max_hour_val) * 120 if max_hour_val > 0 else 0
-                hr_str = f"{hr:02d}:00"
-                chart_items_list.append(
-                    ft.Row(
-                        [
-                            ft.Text(hr_str, size=11, color=TEXT_SECONDARY, width=40),
-                            ft.Container(
-                                width=max(bar_width, 1) if val > 0 else 0,
-                                height=10,
-                                bgcolor=PRIMARY,
-                                border_radius=5,
-                            ),
-                            ft.Text(format_money(val) if val > 0 else "-", size=11, color=TEXT_PRIMARY, weight=ft.FontWeight.W_500),
-                        ],
-                        spacing=8,
-                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                    )
-                )
-            self.hourly_chart_col.controls = [
-                ft.Column(chart_items_list, spacing=6, scroll=ft.ScrollMode.AUTO)
-            ]
+                is_peak = (val == max_hour_val and val > 0)
+                groups.append(ft.BarChartGroup(
+                    x=hr - 8,  # 0-indexed x position (8:00 -> 0)
+                    bar_rods=[ft.BarChartRod(
+                        from_y=0, to_y=val, width=22,
+                        color=ORANGE if is_peak else BURGUNDY,
+                        bg_color=OUTLINE_VARIANT,
+                        border_radius=ft.border_radius.all(4),
+                        tooltip=f"{hr:02d}:00 — {format_money(val)}",
+                    )],
+                ))
+            chart = ft.BarChart(
+                bar_groups=groups,
+                animate=ft.Animation(400, ft.AnimationCurve.EASE_OUT),
+                left_axis=ft.ChartAxis(
+                    labels=[ft.ChartAxisLabel(value=v, label=ft.Text(format_money(v), size=10, color=INK_500))
+                            for v in [0, max_val / 2, max_val]],
+                ),
+                bottom_axis=ft.ChartAxis(
+                    labels=[ft.ChartAxisLabel(value=hr - 8, label=ft.Text(f"{hr:02d}", size=10, color=INK_500))
+                            for hr in sorted(hours_dict.keys())],
+                ),
+                interactive=True,
+                expand=True,
+            )
+            self.hourly_chart_col.controls = [chart]
         else:
             self.hourly_chart_col.controls = [
                 ft.Container(
@@ -453,5 +404,8 @@ class DashboardView:
                     alignment=ft.alignment.center,
                 )
             ]
+
+        # Refresh the "last updated" chip
+        self.last_updated_text.value = f"Actualizado: {datetime.now().strftime('%H:%M:%S')}"
 
         self.page.update()
