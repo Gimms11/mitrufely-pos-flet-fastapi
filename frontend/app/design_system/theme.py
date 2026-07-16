@@ -3,7 +3,7 @@ import flet as ft
 from app.design_system.colors import (
     color_scheme, BURGUNDY, BURGUNDY_DARK, ORANGE, CREAM, BONE, INK,
     INK_500, OUTLINE, OUTLINE_VARIANT, GOLD, ERROR, SUCCESS,
-    ORANGE_TINT, BURGUNDY_TINT,
+    BURGUNDY_TINT,
 )
 from app.design_system.typography import text_theme, BODY, DISPLAY
 from app.design_system.scale import RADIUS_MD, RADIUS_LG, SP_1, SP_2
@@ -45,14 +45,12 @@ def build_theme() -> ft.Theme:
                                         border=ft.border.all(1, OUTLINE_VARIANT),
                                         border_radius=ft.border_radius.all(RADIUS_MD)),
         ),
-        date_picker_theme=ft.DatePickerTheme(
-            bgcolor=BONE, header_bgcolor=BURGUNDY, header_foreground_color=BONE,
-            today_bgcolor={ft.ControlState.DEFAULT: ORANGE_TINT},
-            day_foreground_color={ft.ControlState.SELECTED: BONE},
-            shape=ft.RoundedRectangleBorder(radius=RADIUS_LG),
-            cancel_button_style=ft.ButtonStyle(color=BURGUNDY),
-            confirm_button_style=ft.ButtonStyle(bgcolor=BURGUNDY, color=BONE),
-        ),
+        # NOTE: date_picker_theme intentionally OMITTED. In Flet 0.25.2, attaching ANY
+        # ft.DatePickerTheme to page.theme (even an empty one) makes Flutter render a
+        # blank grey canvas with no error — the entire app goes blank. The DatePickers
+        # still work and open normally without this sub-theme; they just use Flutter's
+        # default date-picker styling instead of the fine-grained brand header. Revisit
+        # when upgrading Flet (test: _isolate.py dp_empty should render red, not grey).
         page_transitions=ft.PageTransitionsTheme(
             windows=ft.PageTransitionTheme.FADE_UPWARDS,
             linux=ft.PageTransitionTheme.FADE_UPWARDS,
