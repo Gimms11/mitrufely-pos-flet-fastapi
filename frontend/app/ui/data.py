@@ -23,7 +23,7 @@ class Badge(ft.Container):
         bg, fg = TONES.get(tone, TONES["neutral"])
         content = ft.Row([icon, ft.Text(text, color=fg, size=size, weight=ft.FontWeight.W_600)]
                          if icon else [ft.Text(text, color=fg, size=size, weight=ft.FontWeight.W_600)],
-                         spacing=4)
+                         spacing=4, tight=True)
         super().__init__(content=content, bgcolor=bg, padding=ft.padding.symmetric(horizontal=8, vertical=3),
                          border_radius=RADIUS_PILL)
 

@@ -197,8 +197,8 @@ class POSView:
         # Products grid
         self.products_grid = ft.GridView(
             expand=True,
-            runs_count=3,
             max_extent=220,
+            child_aspect_ratio=1.2,
             spacing=10,
             run_spacing=10,
         )
@@ -211,9 +211,9 @@ class POSView:
         self.client_search_input = FormField(
             "DNI / RUC o Nombre",
             hint="Buscar cliente...",
-            width=200,
             on_submit=self._on_client_search,
         )
+        self.client_search_input.expand = True
 
         # Cart Table
         self.cart_list = ft.Column(spacing=5, expand=True, scroll=ft.ScrollMode.AUTO)
@@ -245,12 +245,12 @@ class POSView:
         self.doc_type_dropdown = ft.Dropdown(
             label="Comprobante",
             value="BOLETA",
-            width=150,
             options=[
                 ft.dropdown.Option("BOLETA"),
                 ft.dropdown.Option("FACTURA"),
             ],
             on_change=self._on_doc_type_changed,
+            expand=True,
         )
 
         # Totals
@@ -456,6 +456,7 @@ class POSView:
                 price=price,
                 stock_status=stock_status,
                 category=category_label,
+                imagen_url=p.get("imagen_url"),
                 on_click=make_add_handler(p),
             )
             # Out-of-stock tiles shouldn't trigger add-to-cart
@@ -928,7 +929,6 @@ class POSView:
         self.ck_method = ft.Dropdown(
             label="Método de pago",
             value="EFECTIVO",
-            width=160,
             options=[
                 ft.dropdown.Option("EFECTIVO"),
                 ft.dropdown.Option("YAPE"),
@@ -941,12 +941,12 @@ class POSView:
         self.ck_amount = ft.TextField(
             label="Monto a pagar (S/.)",
             value=f"{total:.2f}",
-            width=180,
             keyboard_type=ft.KeyboardType.NUMBER,
             text_size=16,
             border_color=OUTLINE,
             focused_border_color=PRIMARY,
             on_change=self._on_ck_amount_change,
+            expand=True,
         )
         # Botones de accion rapida para el monto
         self.ck_exact_btn = ft.ElevatedButton(
@@ -957,7 +957,6 @@ class POSView:
         )
         self.ck_op_num = ft.TextField(
             label="Nro. Operación",
-            width=180,
             hint_text="Requerido para Yape/Plin/Transferencia",
             border_color=OUTLINE,
             focused_border_color=PRIMARY,
@@ -1004,7 +1003,7 @@ class POSView:
         )
 
         # Lista de pagos registrados
-        self.ck_payments_list = ft.Column(spacing=SP_1, scroll=ft.ScrollMode.AUTO, height=140)
+        self.ck_payments_list = ft.Column(spacing=SP_1, scroll=ft.ScrollMode.AUTO, expand=True)
 
         # Etiquetas de totales dentro del modal
         self.ck_total_label = ft.Text(
@@ -1053,6 +1052,8 @@ class POSView:
                     self.ck_error,
                 ],
                 spacing=SP_2,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                expand=True,
             ),
         )
 
@@ -1087,6 +1088,8 @@ class POSView:
                     self.ck_payments_list,
                 ],
                 spacing=SP_2,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                expand=True,
             ),
         )
 
@@ -1199,9 +1202,16 @@ class POSView:
         is_cash = self.ck_method.value == "EFECTIVO"
         self.ck_cash_grid.visible = is_cash
         self.ck_op_num.visible = not is_cash
-        # Para metodos digitales, forzar el monto exacto
+        # Para metodos digitales, forzar el monto exacto y autocompletar nro de operacion
         if not is_cash:
             self._ck_fill_exact(None)
+            import datetime
+            import random
+            now_str = datetime.datetime.now().strftime("%H%M%S")
+            rand_num = random.randint(100, 999)
+            self.ck_op_num.value = f"{self.ck_method.value[:2]}-{now_str}{rand_num}"
+        else:
+            self.ck_op_num.value = ""
         self.page.update()
 
     def _on_ck_amount_change(self, e):
@@ -1269,7 +1279,17 @@ class POSView:
 
         # Agregar
         self.payments.append({"tipo_pago": ptype, "monto": amt, "numero_operacion": op_num})
-        self.ck_op_num.value = ""
+        
+        # Regenerar nro de operacion para pagos digitales extra si sigue seleccionado
+        if self.ck_method.value != "EFECTIVO":
+            import datetime
+            import random
+            now_str = datetime.datetime.now().strftime("%H%M%S")
+            rand_num = random.randint(100, 999)
+            self.ck_op_num.value = f"{self.ck_method.value[:2]}-{now_str}{rand_num}"
+        else:
+            self.ck_op_num.value = ""
+            
         self._refresh_checkout_modal_state()
 
     # --- SUBMIT SALE ---
@@ -1560,6 +1580,7 @@ class POSView:
             spacing=5,
             width=320,
             scroll=ft.ScrollMode.AUTO,
+            tight=True,
         )
 
         ticket_dlg = ft.AlertDialog(
@@ -1596,7 +1617,7 @@ class POSView:
             read_only=True,
             suffix_icon=ft.Icons.CALENDAR_MONTH,
             on_click=lambda e: self.page.open(self.hist_picker_from),
-            col={"xs": 6, "sm": 3, "md": 2},
+            col={"xs": 6, "sm": 4, "md": 2},
         )
         self.hist_date_to = ft.TextField(
             label="Hasta",
@@ -1606,13 +1627,13 @@ class POSView:
             read_only=True,
             suffix_icon=ft.Icons.CALENDAR_MONTH,
             on_click=lambda e: self.page.open(self.hist_picker_to),
-            col={"xs": 6, "sm": 3, "md": 2},
+            col={"xs": 6, "sm": 4, "md": 2},
         )
         self.hist_cajero = ft.TextField(
             label="ID Cajero",
             border_color=OUTLINE,
             focused_border_color=PRIMARY,
-            col={"xs": 12, "sm": 4, "md": 2},
+            col={"xs": 6, "sm": 4, "md": 2},
         )
         self.hist_estado = ft.Dropdown(
             label="Estado",
@@ -1624,7 +1645,7 @@ class POSView:
             ],
             border_color=OUTLINE,
             focused_border_color=PRIMARY,
-            col={"xs": 12, "sm": 4, "md": 2},
+            col={"xs": 6, "sm": 6, "md": 3},
         )
         self.hist_search_btn = ft.ElevatedButton(
             "Filtrar",
@@ -1632,7 +1653,7 @@ class POSView:
             style=ft.ButtonStyle(bgcolor=PRIMARY, color=SURFACE),
             on_click=self._on_filter_sales,
             height=48,
-            col={"xs": 12, "sm": 4, "md": 2},
+            col={"xs": 12, "sm": 6, "md": 3},
         )
 
         self.sales_table_container = ft.Container(

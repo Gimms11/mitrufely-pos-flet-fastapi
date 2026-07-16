@@ -26,9 +26,10 @@ class Topbar(ft.Container):
             alignment=ft.alignment.center,
         )
         today = datetime.date.today().strftime("%d/%m/%Y")
+        self._turn_status = TurnStatusBadge(abierto=app_state.turno_abierto, turno_id=app_state.turno_id,
+                                            on_click=lambda e: on_turn_click(e) if on_turn_click else None)
         right = ft.Row([
-            TurnStatusBadge(abierto=app_state.turno_abierto, turno_id=app_state.turno_id,
-                            on_click=lambda e: on_turn_click(e) if on_turn_click else None),
+            self._turn_status,
             ft.Container(width=SP_4),
             ft.Row([ft.Icon(ft.Icons.CALENDAR_TODAY, size=16, color=INK_500),
                     ft.Text(today, size=12, color=INK_500)], spacing=4),
@@ -42,6 +43,10 @@ class Topbar(ft.Container):
             bgcolor=BONE, padding=ft.padding.symmetric(horizontal=SP_6, vertical=SP_4),
             border=ft.border.only(bottom=ft.border.BorderSide(1, OUTLINE_VARIANT)),
         )
+        self._page.topbar = self
+
+    def refresh_turno_status(self):
+        self._turn_status.update_state(app_state.turno_abierto, app_state.turno_id)
 
     def set_title(self, section):
         """Update the title text after a section change (called by AppShell)."""

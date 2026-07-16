@@ -108,6 +108,12 @@ class CajaView:
                 self._show_error_state(f"Error al cargar turno: {ex.message}")
         except Exception as ex:
             self._show_error_state(f"Error de conexión: {str(ex)}")
+        finally:
+            try:
+                if hasattr(self.page, "topbar") and self.page.topbar:
+                    self.page.topbar.refresh_turno_status()
+            except Exception:
+                pass
 
     # --- RENDERS FOR TURNO TAB ---
     def _build_turno_tab(self):
@@ -467,6 +473,7 @@ class CajaView:
             ],
             spacing=SP_2,
             width=380,
+            tight=True,
         )
 
         dlg = ft.AlertDialog(
@@ -770,6 +777,7 @@ class CajaView:
             ],
             spacing=SP_2,
             width=380,
+            tight=True,
         )
 
         dlg = ft.AlertDialog(

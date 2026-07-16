@@ -44,8 +44,9 @@ class Sidebar(ft.Container):
         # Brand block
         if self._collapsed:
             brand = ft.Container(
-                content=ft.Text("M", font_family="Fraunces", size=22, weight=ft.FontWeight.W_700, color=BONE),
-                alignment=ft.alignment.center, padding=SP_4,
+                content=ft.IconButton(ft.Icons.MENU, on_click=lambda e: self.toggle_collapse(),
+                                      icon_color=BONE, icon_size=20, tooltip="Expandir menú"),
+                alignment=ft.alignment.center, padding=SP_2,
             )
         else:
             brand = ft.Column([

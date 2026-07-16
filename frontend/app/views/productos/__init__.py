@@ -12,6 +12,7 @@ from app.design_system import (
     ERROR,
     WARNING,
     ELEVATION_1,
+    BURGUNDY_TINT,
 )
 
 class ProductosView:
@@ -246,11 +247,25 @@ class ProductosView:
                     def make_delete_handler(prod):
                         return lambda e: self.page.run_task(self._confirm_delete_product, prod)
 
+                    img_url = p.get("imagen_url")
+                    if img_url:
+                        lead = ft.Container(
+                            content=ft.Image(src=img_url, fit=ft.ImageFit.COVER, width=32, height=32, border_radius=4),
+                            width=32, height=32,
+                        )
+                    else:
+                        lead = ft.Container(
+                            content=ft.Icon(ft.Icons.BAKERY_DINING, size=18, color=PRIMARY),
+                            width=32, height=32, bgcolor=BURGUNDY_TINT, border_radius=4,
+                            alignment=ft.alignment.center,
+                        )
+                    nombre_celda = ft.Row([lead, ft.Text(p.get("nombre", ""))], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+
                     rows.append(
                         ft.DataRow(
                             cells=[
                                 ft.DataCell(ft.Text(f"P{p.get('id_producto', ''):03d}")),
-                                ft.DataCell(ft.Text(p.get("nombre", ""))),
+                                ft.DataCell(nombre_celda),
                                 ft.DataCell(ft.Text(p.get("categoria") or "-")),
                                 ft.DataCell(ft.Text(f"S/. {float(p.get('precio', 0)):.2f}")),
                                 ft.DataCell(

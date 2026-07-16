@@ -60,3 +60,9 @@ class AppShell:
         except Exception:
             app_state.turno_abierto = False
             app_state.turno_id = None
+        
+        try:
+            if hasattr(self.page, "topbar") and self.page.topbar:
+                self.page.topbar.refresh_turno_status()
+        except Exception:
+            pass

@@ -26,10 +26,10 @@ class FormField(ft.TextField):
 
 class MoneyField(FormField):
     def __init__(self, label="Monto", *, value="", width=None, on_change=None,
-                 required=True, min_val=0.0):
+                 required=True, min_val=0.0, hint=None):
         super().__init__(label, value=value, width=width, on_change=on_change,
                          required=required, prefix_icon=ft.Icons.PAYMENTS,
-                         keyboard_type=ft.KeyboardType.NUMBER)
+                         keyboard_type=ft.KeyboardType.NUMBER, hint=hint)
         self._min = min_val
 
     def validate(self):
