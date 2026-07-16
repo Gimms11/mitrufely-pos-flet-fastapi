@@ -1,15 +1,16 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    BONE as SURFACE,
+    BONE,
+    INK as TEXT_PRIMARY,
+    INK_500 as TEXT_SECONDARY,
     SUCCESS,
     ERROR,
     WARNING,
-    SURFACE,
+    ELEVATION_1,
 )
 import datetime
 
@@ -48,7 +49,7 @@ class ClientesView:
         self.new_btn = ft.ElevatedButton(
             "Nuevo Cliente",
             icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._open_create_modal,
         )
 
@@ -124,11 +125,7 @@ class ClientesView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    shadow=ELEVATION_1,
                 ),
                 pagination_row,
             ],
@@ -469,7 +466,7 @@ class ClientesView:
         self.dlg_error_text = ft.Text("", color=ERROR, size=13)
         self.dlg_save_btn = ft.ElevatedButton(
             "Guardar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._save_client),
         )
 
@@ -624,7 +621,7 @@ class ClientesView:
                 await self._load_clientes()
 
         btn_cancelar = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
-        btn_eliminar = ft.ElevatedButton("Eliminar", style=ft.ButtonStyle(bgcolor=ERROR, color=ft.Colors.WHITE), on_click=run_delete)
+        btn_eliminar = ft.ElevatedButton("Eliminar", style=ft.ButtonStyle(bgcolor=ERROR, color=BONE), on_click=run_delete)
 
         confirm_dlg = ft.AlertDialog(
             title=ft.Text("Confirmar Eliminación"),
