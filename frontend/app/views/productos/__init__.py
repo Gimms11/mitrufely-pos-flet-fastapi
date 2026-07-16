@@ -1,17 +1,18 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    BONE as SURFACE,
+    BONE,
+    INK as TEXT_PRIMARY,
+    INK_500 as TEXT_SECONDARY,
+    OUTLINE,
     SUCCESS,
     ERROR,
     WARNING,
-    SURFACE,
+    ELEVATION_1,
 )
-from decimal import Decimal
 
 class ProductosView:
     def __init__(self, page: ft.Page):
@@ -55,7 +56,7 @@ class ProductosView:
         self.search_btn = ft.ElevatedButton(
             "Buscar",
             icon=ft.Icons.SEARCH,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._on_search_submit,
             height=48,
             col={"xs": 6, "sm": 4, "md": 1.5},
@@ -63,7 +64,7 @@ class ProductosView:
         self.clear_btn = ft.ElevatedButton(
             "Limpiar",
             icon=ft.Icons.CLEAR,
-            style=ft.ButtonStyle(bgcolor=ft.Colors.GREY_300, color=ft.Colors.BLACK),
+            style=ft.ButtonStyle(bgcolor=OUTLINE, color=TEXT_PRIMARY),
             on_click=self._on_search_clear,
             height=48,
             col={"xs": 6, "sm": 4, "md": 1.5},
@@ -71,7 +72,7 @@ class ProductosView:
         self.new_btn = ft.ElevatedButton(
             "Nuevo Producto",
             icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._open_create_modal,
         )
 
@@ -147,11 +148,7 @@ class ProductosView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=15,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.02, ft.Colors.BLACK),
-                    ),
+                    shadow=ELEVATION_1,
                 ),
                 ft.Container(height=10),
                 ft.Container(
@@ -160,11 +157,7 @@ class ProductosView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    shadow=ELEVATION_1,
                 ),
                 pagination_row,
             ],
@@ -451,7 +444,7 @@ class ProductosView:
         self.dlg_cancel_btn = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
         self.dlg_save_btn = ft.ElevatedButton(
             "Guardar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._save_product),
         )
 
@@ -577,7 +570,7 @@ class ProductosView:
                 await self._load_productos()
 
         btn_cancelar = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
-        btn_desactivar = ft.ElevatedButton("Desactivar", style=ft.ButtonStyle(bgcolor=ERROR, color=ft.Colors.WHITE), on_click=run_delete)
+        btn_desactivar = ft.ElevatedButton("Desactivar", style=ft.ButtonStyle(bgcolor=ERROR, color=BONE), on_click=run_delete)
 
         confirm_dlg = ft.AlertDialog(
             title=ft.Text("Confirmar Desactivación de Producto"),
