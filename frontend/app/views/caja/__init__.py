@@ -30,7 +30,6 @@ class CajaView:
     def __init__(self, page: ft.Page):
         self.page = page
         self.turno_activo = None
-        self.movimientos = []
         self.cajas_list = []
 
         # History
@@ -45,11 +44,6 @@ class CajaView:
                 text="Turno Activo",
                 icon=ft.Icons.ACCOUNT_BALANCE_WALLET,
                 content=self._build_turno_tab(),
-            ),
-            ft.Tab(
-                text="Movimientos",
-                icon=ft.Icons.SWAP_HORIZONTAL_CIRCLE,
-                content=self._build_movimientos_tab(),
             ),
             ft.Tab(
                 text="Historial de Turnos",
@@ -86,10 +80,8 @@ class CajaView:
         if self.tabs.selected_index == 0:
             await self._load_turno_actual()
         elif self.tabs.selected_index == 1:
-            await self._load_movimientos()
-        elif self.tabs.selected_index == 2:
             await self._load_turnos_history()
-        elif self.tabs.selected_index == 3:
+        elif self.tabs.selected_index == 2:
             await self._load_all_cajas()
 
     async def _load_turno_actual(self):
@@ -483,235 +475,6 @@ class CajaView:
             actions=[ft.TextButton("Aceptar", on_click=lambda e: self.page.close(dlg))],
         )
         self.page.open(dlg)
-
-    # --- MOVIMIENTOS TAB ---
-    def _build_movimientos_tab(self):
-        self.mov_tipo = ft.Dropdown(
-            label="Tipo",
-            value="EGRESO",
-            options=[ft.dropdown.Option("INGRESO"), ft.dropdown.Option("EGRESO")],
-            width=140,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
-        )
-        self.mov_monto = MoneyField(label="Monto (S/.)", width=140)
-        self.mov_desc = FormField(label="Descripción / Justificación")
-        self.mov_desc.expand = True
-        self.mov_error = ft.Text("", color=ERROR, size=13)
-        self.mov_submit_btn = ft.ElevatedButton(
-            "Registrar Movimiento",
-            icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
-            on_click=lambda e: self.page.run_task(self._submit_movimiento, e),
-        )
-
-        self.mov_table_container = ft.Container(
-            content=ft.Text("Cargando movimientos...", color=TEXT_SECONDARY),
-            alignment=ft.alignment.center,
-            padding=SP_5,
-            expand=True,
-        )
-
-        left_form = ft.Container(
-            bgcolor=BONE,
-            border_radius=RADIUS_MD,
-            padding=SP_4,
-            shadow=ELEVATION_1,
-            content=ft.Column(
-                [
-                    ft.Text(
-                        "Registrar Movimiento Manual",
-                        weight=ft.FontWeight.BOLD,
-                        size=15,
-                        color=PRIMARY_DARK,
-                    ),
-                    ft.Text(
-                        "Use este formulario para registrar ingresos o egresos directos de efectivo.",
-                        size=12,
-                        color=TEXT_SECONDARY,
-                    ),
-                    ft.Row([self.mov_tipo, self.mov_monto]),
-                    self.mov_desc,
-                    self.mov_error,
-                    self.mov_submit_btn,
-                ],
-                spacing=SP_3,
-            ),
-        )
-
-        right_table = ft.Container(
-            bgcolor=BONE,
-            border_radius=RADIUS_MD,
-            padding=SP_4,
-            expand=True,
-            shadow=ELEVATION_1,
-            content=ft.Column(
-                [
-                    ft.Text(
-                        "Movimientos del Turno Actual",
-                        weight=ft.FontWeight.BOLD,
-                        size=15,
-                        color=PRIMARY_DARK,
-                    ),
-                    ft.Divider(height=10),
-                    self.mov_table_container,
-                ],
-                spacing=SP_2,
-            ),
-        )
-
-        self.movimientos_layout = ft.Row(
-            [
-                ft.Column([left_form], spacing=0),
-                right_table,
-            ],
-            spacing=SP_4,
-            expand=True,
-        )
-        return self.movimientos_layout
-
-    async def _load_movimientos(self):
-        if not app_state.turno_abierto:
-            self.mov_table_container.content = ft.Text(
-                "Se requiere un turno abierto de caja para ver los movimientos.",
-                color=ERROR,
-            )
-            self.mov_submit_btn.disabled = True
-            self.page.update()
-            return
-
-        self.mov_submit_btn.disabled = False
-        self.mov_table_container.content = ft.ProgressRing(color=PRIMARY)
-        self.page.update()
-
-        try:
-            self.movimientos = await api_client.get("/caja/movimientos")
-
-            if not self.movimientos:
-                self.mov_table_container.content = ft.Column(
-                    [
-                        ft.Icon(
-                            ft.Icons.MONETIZATION_ON_OUTLINED,
-                            size=32,
-                            color=TEXT_SECONDARY,
-                        ),
-                        ft.Text(
-                            "No hay movimientos registrados en este turno.",
-                            color=TEXT_SECONDARY,
-                        ),
-                    ],
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                )
-            else:
-                rows = []
-                for m in self.movimientos:
-                    tipo = m.get("tipo", "INGRESO")
-                    tipo_color = SUCCESS if tipo == "INGRESO" else ERROR
-                    prefix = "+" if tipo == "INGRESO" else "-"
-                    fecha = m.get("fecha", "")[:16].replace("T", " ")
-
-                    rows.append(
-                        ft.DataRow(
-                            cells=[
-                                ft.DataCell(
-                                    ft.Text(
-                                        tipo,
-                                        color=tipo_color,
-                                        weight=ft.FontWeight.BOLD,
-                                    )
-                                ),
-                                ft.DataCell(
-                                    ft.Text(
-                                        f"{prefix}{format_money(m.get('monto'))}",
-                                        color=tipo_color,
-                                        weight=ft.FontWeight.BOLD,
-                                    )
-                                ),
-                                ft.DataCell(ft.Text(m.get("descripcion") or "-")),
-                                ft.DataCell(ft.Text(fecha)),
-                            ]
-                        )
-                    )
-
-                self.mov_table_container.content = ft.ListView(
-                    [
-                        ft.Row(
-                            [
-                                ft.DataTable(
-                                    columns=[
-                                        ft.DataColumn(ft.Text("Tipo")),
-                                        ft.DataColumn(ft.Text("Monto")),
-                                        ft.DataColumn(ft.Text("Descripción")),
-                                        ft.DataColumn(ft.Text("Fecha/Hora")),
-                                    ],
-                                    rows=rows,
-                                )
-                            ],
-                            scroll=ft.ScrollMode.AUTO,
-                        )
-                    ],
-                    expand=True,
-                )
-                self.mov_table_container.alignment = ft.alignment.top_left
-        except Exception as ex:
-            self.mov_table_container.content = ft.Text(
-                f"Error al cargar movimientos: {str(ex)}", color=ERROR
-            )
-        self.page.update()
-
-    async def _submit_movimiento(self, e):
-        from app.widgets.forms import validate_money, validate_required, mark_field_error, clear_field, mark_field_ok
-
-        # Limpiar errores previos
-        self.mov_error.value = ""
-        clear_field(self.mov_monto, self.mov_error)
-        clear_field(self.mov_desc, self.mov_error)
-        self.page.update()
-
-        tipo = self.mov_tipo.value or "EGRESO"
-
-        # Validar monto
-        monto, err_monto = validate_money(self.mov_monto.value or "", "El monto")
-        if err_monto:
-            mark_field_error(self.mov_monto, err_monto, self.mov_error)
-            self.page.update()
-            return
-
-        # Validar descripcion
-        desc, err_desc = validate_required(self.mov_desc.value or "", "La descripción")
-        if err_desc:
-            mark_field_error(self.mov_desc, err_desc, self.mov_error)
-            self.page.update()
-            return
-
-        mark_field_ok(self.mov_monto)
-        mark_field_ok(self.mov_desc)
-
-        payload = {
-            "tipo": tipo,
-            "monto": monto,
-            "descripcion": desc,
-        }
-
-        self.mov_submit_btn.disabled = True
-        self.page.update()
-
-        try:
-            await api_client.post("/caja/movimientos", json=payload)
-            self._show_toast("Movimiento registrado con éxito.", SUCCESS)
-            self.mov_monto.value = ""
-            self.mov_desc.value = ""
-            clear_field(self.mov_monto, self.mov_error)
-            clear_field(self.mov_desc, self.mov_error)
-            await self._load_movimientos()
-        except APIError as ex:
-            self.mov_error.value = ex.message
-        except Exception:
-            self.mov_error.value = "Error al conectar con el servidor."
-        finally:
-            self.mov_submit_btn.disabled = False
-            self.page.update()
 
     # --- HISTORY TAB ---
     def _build_history_tab(self):
