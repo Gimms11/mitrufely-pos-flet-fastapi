@@ -241,60 +241,9 @@ class POSView:
 
         # Totals
         self.subtotal_label = ft.Text("S/. 0.00", size=13, weight=ft.FontWeight.BOLD)
-        self.discount_label = ft.Text("S/. 0.00", size=13, color=ERROR)
         self.igv_label = ft.Text("S/. 0.00", size=13, color=TEXT_SECONDARY)
         self.total_label = ft.Text(
             "S/. 0.00", size=20, weight=ft.FontWeight.BOLD, color=PRIMARY
-        )
-
-        # Payments list
-        self.payment_type = ft.Dropdown(
-            label="Método de Pago",
-            value="EFECTIVO",
-            width=130,
-            options=[
-                ft.dropdown.Option("EFECTIVO"),
-                ft.dropdown.Option("YAPE"),
-                ft.dropdown.Option("PLIN"),
-                ft.dropdown.Option("TRANSFERENCIA"),
-            ],
-            on_change=self._on_payment_type_changed,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
-        )
-        self.payment_amount = ft.TextField(
-            label="Monto",
-            width=110,
-            keyboard_type=ft.KeyboardType.NUMBER,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
-            on_change=self._on_payment_amount_change,
-        )
-        # Boton "Monto Exacto": autocompleta el saldo pendiente (evita errores de tipeo)
-        self.exact_amount_btn = ft.TextButton(
-            "Exacto",
-            icon=ft.Icons.TASK_ALT,
-            on_click=self._fill_exact_amount,
-            tooltip="Rellenar con el monto exacto pendiente",
-        )
-        # Atajos rapidos de efectivo (denominaciones comunes en Peru)
-        self.quick_20_btn = ft.TextButton("S/20", on_click=lambda e: self._set_payment_amount(20))
-        self.quick_50_btn = ft.TextButton("S/50", on_click=lambda e: self._set_payment_amount(50))
-        self.quick_100_btn = ft.TextButton("S/100", on_click=lambda e: self._set_payment_amount(100))
-        self.payment_op_num = ft.TextField(
-            label="Nro Operación",
-            width=120,
-            hint_text="Op. (req. digital)",
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
-        )
-        self.payments_column = ft.Column(spacing=3, scroll=ft.ScrollMode.AUTO)
-        self.total_paid_label = ft.Text("S/. 0.00", size=13, weight=ft.FontWeight.W_600)
-        self.pending_label = ft.Text(
-            "S/. 0.00", size=13, weight=ft.FontWeight.W_600, color=ERROR
-        )
-        self.change_label = ft.Text(
-            "S/. 0.00", size=13, weight=ft.FontWeight.W_600, color=SUCCESS
         )
 
         self.pay_btn = ft.ElevatedButton(
@@ -1001,11 +950,11 @@ class POSView:
         total, subtotal, igv, net_subtotal = self._compute_totals()
 
         self.subtotal_label.value = f"S/. {subtotal:.2f}"
-        self.discount_label.value = f"S/. {self.points_discount:.2f}"
         self.igv_label.value = f"S/. {igv:.2f}"
         self.total_label.value = f"S/. {total:.2f}"
 
-        # calculate payment summaries
+        # calculate payment summaries (kept for reference; the side-panel labels
+        # that consumed these were removed in favor of the checkout modal).
         total_paid = sum(p["monto"] for p in self.payments)
         pending = max(0.0, total - total_paid)
         change = 0.0
@@ -1017,10 +966,6 @@ class POSView:
             )
             if cash_paid > 0:
                 change = total_paid - total
-
-        self.total_paid_label.value = f"S/. {total_paid:.2f}"
-        self.pending_label.value = f"S/. {pending:.2f}"
-        self.change_label.value = f"S/. {change:.2f}"
 
         # El boton lateral COBRAR solo abre el modal; su color indica si hay carrito.
         if not self._submitting:
@@ -1040,58 +985,6 @@ class POSView:
                 self.pay_btn.text = "COBRAR"
         self.page.update()
 
-    def _on_add_payment(self, e):
-        from app.widgets.forms import validate_money, mark_field_error, clear_field
-
-        ptype = self.payment_type.value or "EFECTIVO"
-        op_num = (self.payment_op_num.value or "").strip() or None
-
-        # Validacion visual del monto
-        amt, err = validate_money(self.payment_amount.value or "", "El monto")
-        if err:
-            mark_field_error(self.payment_amount, err)
-            self.page.update()
-            return
-        clear_field(self.payment_amount)
-
-        # Validacion: medios digitales requieren Nro. de Operacion (evita fraude/desorden)
-        DIGITAL_METHODS = ("YAPE", "PLIN", "TRANSFERENCIA")
-        if ptype in DIGITAL_METHODS and not op_num:
-            mark_field_error(
-                self.payment_op_num,
-                f"El Nro. de Operacion es obligatorio para pagos con {ptype}.",
-            )
-            self.page.update()
-            return
-        clear_field(self.payment_op_num)
-
-        # Totales actuales
-        total, _, _, _ = self._compute_totals()
-        total_paid = sum(p["monto"] for p in self.payments)
-        pending = max(0.0, total - total_paid)
-
-        # Solo EFECTIVO puede superar el total (para dar vuelto).
-        if ptype != "EFECTIVO" and amt > pending + 0.001:
-            mark_field_error(
-                self.payment_amount,
-                f"El pago con {ptype} no puede exceder el saldo pendiente (S/. {pending:.2f}).",
-            )
-            self._show_toast(
-                f"Solo EFECTIVO puede superar el total. Saldo pendiente: S/. {pending:.2f}.",
-                WARNING,
-            )
-            self.page.update()
-            return
-
-        self.payments.append(
-            {"tipo_pago": ptype, "monto": amt, "numero_operacion": op_num}
-        )
-        self.payment_amount.value = ""
-        self.payment_op_num.value = ""
-        self._render_payments()
-
-    # --- AUTOMATIZACION DEL FLUJO DE PAGO ---
-
     def _compute_totals(self):
         """Calcula (total, subtotal, igv, net_subtotal) en base al carrito actual."""
         subtotal = sum(item["precio_unitario"] * item["cantidad"] for item in self.cart_items)
@@ -1100,71 +993,6 @@ class POSView:
         total = max(0.0, total_antes_descuento - self.points_discount)
         net_subtotal = max(0.0, subtotal - self.points_discount)
         return total, subtotal, igv, net_subtotal
-
-    def _on_payment_type_changed(self, e):
-        """Muestra/oculta los atajos de efectivo segun el metodo elegido."""
-        is_cash = self.payment_type.value == "EFECTIVO"
-        self.quick_20_btn.visible = is_cash
-        self.quick_50_btn.visible = is_cash
-        self.quick_100_btn.visible = is_cash
-        # Para medios digitales, enfocar el Nro Operacion y pre-llenar el monto exacto.
-        if not is_cash:
-            self._fill_exact_amount(None)
-        self.page.update()
-
-    def _on_payment_amount_change(self, e):
-        """Limpia el borde rojo de error mientras el cajero corrige el monto."""
-        from app.widgets.forms import clear_field
-        clear_field(self.payment_amount)
-
-    def _set_payment_amount(self, amount: float):
-        """Atajo: pone un monto fijo (S/20, S/50, S/100) en el campo de pago."""
-        self.payment_amount.value = f"{amount:.2f}"
-        from app.widgets.forms import clear_field
-        clear_field(self.payment_amount)
-        self.page.update()
-
-    def _fill_exact_amount(self, e):
-        """Rellena el monto del pago con el saldo exacto pendiente (cero tipeo)."""
-        from app.widgets.forms import clear_field
-        total, _, _, _ = self._compute_totals()
-        total_paid = sum(p["monto"] for p in self.payments)
-        pending = max(0.0, total - total_paid)
-        self.payment_amount.value = f"{pending:.2f}"
-        clear_field(self.payment_amount)
-        self.page.update()
-
-    def _delete_payment(self, index):
-        self.payments.pop(index)
-        self._render_payments()
-
-    def _render_payments(self):
-        self.payments_column.controls.clear()
-        for i, p in enumerate(self.payments):
-            op_str = f" (Op: {p['numero_operacion']})" if p["numero_operacion"] else ""
-
-            def make_delete_click(idx):
-                return lambda e: self._delete_payment(idx)
-
-            self.payments_column.controls.append(
-                ft.Row(
-                    [
-                        ft.Icon(ft.Icons.MONETIZATION_ON, size=16, color=PRIMARY),
-                        ft.Text(
-                            f"{p['tipo_pago']}: S/. {p['monto']:.2f}{op_str}", size=12
-                        ),
-                        ft.IconButton(
-                            ft.Icons.DELETE_OUTLINE,
-                            icon_color=ERROR,
-                            icon_size=14,
-                            padding=0,
-                            on_click=make_delete_click(i),
-                        ),
-                    ],
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                )
-            )
-        self._calculate_totals()
 
     # ======================= MODAL DE COBRO =======================
     # Pantalla dedicada para cobrar: se abre al tocar COBRAR y centraliza
@@ -1535,9 +1363,6 @@ class POSView:
         # Agregar
         self.payments.append({"tipo_pago": ptype, "monto": amt, "numero_operacion": op_num})
         self.ck_op_num.value = ""
-        # Sincronizar con la lista vieja del panel lateral
-        if hasattr(self, "payments_column"):
-            self._render_payments()
         self._refresh_checkout_modal_state()
 
     # --- SUBMIT SALE ---
@@ -1652,7 +1477,7 @@ class POSView:
                 self.payments.clear()
                 self._clear_selected_client(None)
                 self._render_cart()
-                self._render_payments()
+                self._calculate_totals()
                 await self._load_products()
                 await self._check_turno()
             except APIError as ex:
