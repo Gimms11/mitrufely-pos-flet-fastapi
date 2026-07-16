@@ -1,17 +1,26 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
 from app.stores.app_state import app_state
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    BONE as SURFACE,
+    INK as TEXT_PRIMARY,
+    INK_500 as TEXT_SECONDARY,
     SUCCESS,
     ERROR,
     WARNING,
-    SURFACE,
+    BURGUNDY,
+    BONE,
+    RADIUS_MD,
+    SP_2,
+    SP_3,
+    SP_4,
+    SP_5,
+    ELEVATION_1,
 )
+from app.components import StatCard
+from app.ui.inputs import FormField, MoneyField
 import datetime
 from app.utils import format_money
 
@@ -130,39 +139,33 @@ class CajaView:
             label="Seleccionar Caja",
             value=options[0].key,
             options=options,
-            width=300,
             border_color=PRIMARY,
             focused_border_color=PRIMARY_DARK,
             disabled=not has_active_cajas,
         )
 
-        self.saldo_inicial_input = ft.TextField(
+        self.saldo_inicial_input = MoneyField(
             label="Saldo Inicial de Caja (S/.)",
             value="200.00",
-            keyboard_type=ft.KeyboardType.NUMBER,
-            width=300,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
-            disabled=not has_active_cajas,
         )
+        self.saldo_inicial_input.disabled = not has_active_cajas
 
         self.abrir_error_text = ft.Text(
             "" if has_active_cajas else "No hay cajas físicas activas disponibles. Registre o active una caja en 'Administrar Cajas'.",
-            color=ERROR if has_active_cajas else ft.Colors.ORANGE_800,
+            color=ERROR if has_active_cajas else WARNING,
             size=13,
             weight=ft.FontWeight.BOLD if not has_active_cajas else ft.FontWeight.NORMAL,
         )
         self.abrir_btn = ft.ElevatedButton(
             "Abrir Turno de Caja",
             icon=ft.Icons.PLAY_ARROW,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._abrir_turno, e),
-            width=300,
             height=44,
             disabled=not has_active_cajas,
         )
 
-        self.turno_container.content = ft.Column(
+        form = ft.Column(
             [
                 ft.Icon(ft.Icons.NO_SIM, size=48, color=TEXT_SECONDARY),
                 ft.Text(
@@ -170,21 +173,30 @@ class CajaView:
                     size=18,
                     weight=ft.FontWeight.BOLD,
                     color=TEXT_PRIMARY,
+                    text_align=ft.TextAlign.CENTER,
                 ),
                 ft.Text(
                     "Configure los parámetros iniciales para abrir un turno de operaciones.",
                     color=TEXT_SECONDARY,
+                    text_align=ft.TextAlign.CENTER,
                 ),
-                ft.Container(height=10),
+                ft.Container(height=SP_2),
                 self.caja_selector,
                 self.saldo_inicial_input,
                 self.abrir_error_text,
-                ft.Container(height=5),
                 self.abrir_btn,
             ],
             alignment=ft.MainAxisAlignment.CENTER,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-            spacing=10,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+            spacing=SP_3,
+            width=420,
+        )
+
+        self.turno_container.content = ft.Container(
+            content=form,
+            alignment=ft.alignment.center,
+            expand=True,
+            padding=SP_4,
         )
         self.page.update()
 
@@ -198,25 +210,20 @@ class CajaView:
         sal_esp = t.get("saldo_esperado")
 
         # closing inputs
-        self.saldo_real_input = ft.TextField(
+        self.saldo_real_input = MoneyField(
             label="Arqueo - Saldo Real en Caja (S/.)",
-            hint_text="Ingrese el monto físico contado...",
-            keyboard_type=ft.KeyboardType.NUMBER,
-            width=280,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
+            hint="Ingrese el monto físico contado...",
         )
         self.cierre_error_text = ft.Text("", color=ERROR, size=13)
         self.cerrar_btn = ft.ElevatedButton(
             "Cerrar Turno (Realizar Cuadre)",
             icon=ft.Icons.LOCK,
-            style=ft.ButtonStyle(bgcolor=ERROR, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=ERROR, color=BONE),
             on_click=lambda e: self.page.run_task(self._cerrar_turno, e),
-            width=280,
             height=44,
         )
 
-        info_cards = ft.Row(
+        info_cards = ft.ResponsiveRow(
             [
                 self._create_stat_card(
                     "Saldo Inicial",
@@ -240,10 +247,11 @@ class CajaView:
                     "Saldo Esperado",
                     format_money(sal_esp),
                     ft.Icons.MONETIZATION_ON,
-                    ft.Colors.BLUE,
+                    BURGUNDY,
                 ),
             ],
-            spacing=15,
+            spacing=SP_4,
+            run_spacing=SP_4,
         )
 
         details_column = ft.Column(
@@ -258,55 +266,52 @@ class CajaView:
                     [
                         ft.Icon(ft.Icons.PERSON, size=16, color=TEXT_SECONDARY),
                         ft.Text(f"Cajero: {t.get('usuario', '')}", color=TEXT_PRIMARY),
-                        ft.Container(width=20),
+                    ],
+                    spacing=SP_2,
+                ),
+                ft.Row(
+                    [
                         ft.Icon(
                             ft.Icons.DASHBOARD_CUSTOMIZE, size=16, color=TEXT_SECONDARY
                         ),
                         ft.Text(f"Caja: {t.get('caja', '')}", color=TEXT_PRIMARY),
-                        ft.Container(width=20),
+                    ],
+                    spacing=SP_2,
+                ),
+                ft.Row(
+                    [
                         ft.Icon(ft.Icons.ACCESS_TIME, size=16, color=TEXT_SECONDARY),
                         ft.Text(f"Abierto el: {f_apertura}", color=TEXT_PRIMARY),
-                    ]
+                    ],
+                    spacing=SP_2,
                 ),
                 ft.Divider(height=20),
                 info_cards,
                 ft.Divider(height=25),
-                ft.Row(
-                    [
-                        ft.Container(
-                            expand=True,
-                            bgcolor=ft.Colors.WHITE,
-                            padding=20,
-                            border_radius=12,
-                            shadow=ft.BoxShadow(
-                                spread_radius=1,
-                                blur_radius=10,
-                                color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
+                ft.Container(
+                    bgcolor=BONE,
+                    padding=SP_5,
+                    border_radius=RADIUS_MD,
+                    shadow=ELEVATION_1,
+                    content=ft.Column(
+                        [
+                            ft.Text(
+                                "Cierre y Arqueo de Caja",
+                                size=16,
+                                weight=ft.FontWeight.BOLD,
+                                color=TEXT_PRIMARY,
                             ),
-                            content=ft.Column(
-                                [
-                                    ft.Text(
-                                        "Cierre y Arqueo de Caja",
-                                        size=16,
-                                        weight=ft.FontWeight.BOLD,
-                                        color=TEXT_PRIMARY,
-                                    ),
-                                    ft.Text(
-                                        "Cuente el dinero físico disponible en la caja e ingrese el total para realizar el cuadre final.",
-                                        size=13,
-                                        color=TEXT_SECONDARY,
-                                    ),
-                                    ft.Container(height=10),
-                                    self.saldo_real_input,
-                                    self.cierre_error_text,
-                                    ft.Container(height=5),
-                                    self.cerrar_btn,
-                                ],
-                                spacing=8,
+                            ft.Text(
+                                "Cuente el dinero físico disponible en la caja e ingrese el total para realizar el cuadre final.",
+                                size=13,
+                                color=TEXT_SECONDARY,
                             ),
-                        ),
-                        ft.Container(width=200),  # spacing spacer
-                    ]
+                            self.saldo_real_input,
+                            self.cierre_error_text,
+                            self.cerrar_btn,
+                        ],
+                        spacing=SP_2,
+                    ),
                 ),
             ],
             scroll=ft.ScrollMode.AUTO,
@@ -315,42 +320,8 @@ class CajaView:
         self.turno_container.content = details_column
         self.page.update()
 
-    def _create_stat_card(self, title, value, icon, color):
-        return ft.Container(
-            expand=True,
-            bgcolor=ft.Colors.WHITE,
-            padding=15,
-            border_radius=10,
-            shadow=ft.BoxShadow(
-                spread_radius=1,
-                blur_radius=5,
-                color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-            ),
-            content=ft.Row(
-                [
-                    ft.Column(
-                        [
-                            ft.Text(title, size=12, color=TEXT_SECONDARY),
-                            ft.Text(
-                                value,
-                                size=18,
-                                weight=ft.FontWeight.BOLD,
-                                color=TEXT_PRIMARY,
-                            ),
-                        ],
-                        spacing=2,
-                        expand=True,
-                    ),
-                    ft.Container(
-                        padding=8,
-                        bgcolor=ft.Colors.with_opacity(0.1, color),
-                        border_radius=8,
-                        content=ft.Icon(icon, color=color, size=20),
-                    ),
-                ],
-                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            ),
-        )
+    def _create_stat_card(self, title, value, icon, color, subtext=""):
+        return StatCard(title=title, value=value, subtext=subtext, icon=icon, color=color)
 
     def _show_error_state(self, message):
         self.turno_container.content = ft.Column(
@@ -502,9 +473,8 @@ class CajaView:
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
             ],
-            spacing=8,
-            width=320,
-            height=200,
+            spacing=SP_2,
+            width=380,
         )
 
         dlg = ft.AlertDialog(
@@ -520,44 +490,33 @@ class CajaView:
             label="Tipo",
             value="EGRESO",
             options=[ft.dropdown.Option("INGRESO"), ft.dropdown.Option("EGRESO")],
-            width=120,
+            width=140,
             border_color=PRIMARY,
+            focused_border_color=PRIMARY_DARK,
         )
-        self.mov_monto = ft.TextField(
-            label="Monto (S/.)",
-            width=120,
-            keyboard_type=ft.KeyboardType.NUMBER,
-            border_color=PRIMARY,
-        )
-        self.mov_desc = ft.TextField(
-            label="Descripción / Justificación",
-            expand=True,
-            border_color=PRIMARY,
-        )
+        self.mov_monto = MoneyField(label="Monto (S/.)", width=140)
+        self.mov_desc = FormField(label="Descripción / Justificación")
+        self.mov_desc.expand = True
         self.mov_error = ft.Text("", color=ERROR, size=13)
         self.mov_submit_btn = ft.ElevatedButton(
             "Registrar Movimiento",
             icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._submit_movimiento, e),
         )
 
         self.mov_table_container = ft.Container(
             content=ft.Text("Cargando movimientos...", color=TEXT_SECONDARY),
             alignment=ft.alignment.center,
-            padding=30,
+            padding=SP_5,
             expand=True,
         )
 
         left_form = ft.Container(
-            bgcolor=ft.Colors.WHITE,
-            border_radius=10,
-            padding=15,
-            shadow=ft.BoxShadow(
-                spread_radius=1,
-                blur_radius=5,
-                color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-            ),
+            bgcolor=BONE,
+            border_radius=RADIUS_MD,
+            padding=SP_4,
+            shadow=ELEVATION_1,
             content=ft.Column(
                 [
                     ft.Text(
@@ -571,27 +530,21 @@ class CajaView:
                         size=12,
                         color=TEXT_SECONDARY,
                     ),
-                    ft.Container(height=5),
                     ft.Row([self.mov_tipo, self.mov_monto]),
                     self.mov_desc,
                     self.mov_error,
-                    ft.Container(height=5),
                     self.mov_submit_btn,
                 ],
-                spacing=10,
+                spacing=SP_3,
             ),
         )
 
         right_table = ft.Container(
-            bgcolor=ft.Colors.WHITE,
-            border_radius=10,
-            padding=15,
+            bgcolor=BONE,
+            border_radius=RADIUS_MD,
+            padding=SP_4,
             expand=True,
-            shadow=ft.BoxShadow(
-                spread_radius=1,
-                blur_radius=5,
-                color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-            ),
+            shadow=ELEVATION_1,
             content=ft.Column(
                 [
                     ft.Text(
@@ -603,16 +556,16 @@ class CajaView:
                     ft.Divider(height=10),
                     self.mov_table_container,
                 ],
-                spacing=5,
+                spacing=SP_2,
             ),
         )
 
         self.movimientos_layout = ft.Row(
             [
-                ft.Column([left_form, ft.Container(height=100)], spacing=0),
+                ft.Column([left_form], spacing=0),
                 right_table,
             ],
-            spacing=15,
+            spacing=SP_4,
             expand=True,
         )
         return self.movimientos_layout
@@ -797,7 +750,7 @@ class CajaView:
         self.hist_filter_btn = ft.ElevatedButton(
             "Filtrar",
             icon=ft.Icons.FILTER_ALT,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._on_filter_turnos,
             height=48,
             col={"xs": 12, "sm": 6, "md": 2},
@@ -806,7 +759,7 @@ class CajaView:
         self.hist_table_container = ft.Container(
             content=ft.ProgressRing(color=PRIMARY),
             alignment=ft.alignment.center,
-            padding=50,
+            padding=SP_5,
             expand=True,
         )
 
@@ -820,7 +773,7 @@ class CajaView:
 
         return ft.Column(
             [
-                ft.Container(height=10),
+                ft.Container(height=SP_2),
                 ft.Container(
                     content=ft.ResponsiveRow(
                         [
@@ -829,25 +782,21 @@ class CajaView:
                             self.hist_date,
                             self.hist_filter_btn,
                         ],
-                        spacing=10, run_spacing=10,
+                        spacing=SP_2, run_spacing=SP_2,
                     ),
                     bgcolor=SURFACE,
-                    border_radius=12,
-                    padding=15,
-                    shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.02, ft.Colors.BLACK)),
+                    border_radius=RADIUS_MD,
+                    padding=SP_4,
+                    shadow=ELEVATION_1,
                 ),
-                ft.Container(height=10),
+                ft.Container(height=SP_2),
                 ft.Container(
                     content=self.hist_table_container,
                     expand=True,
                     bgcolor=SURFACE,
-                    border_radius=12,
-                    padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    border_radius=RADIUS_MD,
+                    padding=SP_3,
+                    shadow=ELEVATION_1,
                 ),
                 ft.Row(
                     [
@@ -856,7 +805,7 @@ class CajaView:
                         self.hist_next_btn,
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
-                    spacing=10,
+                    spacing=SP_2,
                 ),
             ],
             expand=True,
@@ -1056,9 +1005,8 @@ class CajaView:
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
             ],
-            spacing=8,
-            width=320,
-            height=240,
+            spacing=SP_2,
+            width=380,
         )
 
         dlg = ft.AlertDialog(
@@ -1090,18 +1038,16 @@ class CajaView:
 
     # --- ADMIN CAJAS TAB & METHODS ---
     def _build_admin_cajas_tab(self):
-        self.new_caja_name = ft.TextField(
+        self.new_caja_name = FormField(
             label="Nombre de la nueva caja",
-            hint_text="Ej. Caja Secundaria, Caja Eventos...",
-            width=300,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
+            hint="Ej. Caja Secundaria, Caja Eventos...",
         )
+        self.new_caja_name.expand = True
         self.add_caja_error = ft.Text("", color=ERROR, size=13)
         self.add_caja_btn = ft.ElevatedButton(
             "Crear Caja",
             icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._create_new_caja, e),
             height=44,
         )
@@ -1109,31 +1055,31 @@ class CajaView:
         self.admin_cajas_container = ft.Container(
             content=ft.ProgressRing(color=PRIMARY),
             alignment=ft.alignment.center,
-            padding=30,
+            padding=SP_5,
             expand=True,
         )
 
         return ft.Column(
             [
-                ft.Container(height=10),
-                ft.Text("Registrar Nueva Caja Física", size=16, weight=ft.FontWeight.BOLD),
+                ft.Container(height=SP_2),
+                ft.Text("Registrar Nueva Caja Física", size=16, weight=ft.FontWeight.BOLD, color=PRIMARY_DARK),
                 ft.Row(
                     [
                         self.new_caja_name,
                         self.add_caja_btn,
                     ],
-                    spacing=10,
+                    spacing=SP_2,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 ),
                 self.add_caja_error,
                 ft.Divider(height=20),
-                ft.Text("Listado de Cajas", size=16, weight=ft.FontWeight.BOLD),
+                ft.Text("Listado de Cajas", size=16, weight=ft.FontWeight.BOLD, color=PRIMARY_DARK),
                 ft.Container(
                     content=self.admin_cajas_container,
                     expand=True,
                     bgcolor=SURFACE,
-                    border_radius=12,
-                    padding=10,
+                    border_radius=RADIUS_MD,
+                    padding=SP_3,
                 ),
             ],
             expand=True,
