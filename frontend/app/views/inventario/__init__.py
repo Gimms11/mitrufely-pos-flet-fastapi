@@ -1,16 +1,19 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    BONE as SURFACE,
+    INK_500 as TEXT_SECONDARY,
     SUCCESS,
     ERROR,
     WARNING,
-    SURFACE,
+    BONE,
+    RADIUS_MD,
+    SP_3,
+    ELEVATION_1,
 )
+from app.ui.data import Badge
 import datetime
 
 class InventarioView:
@@ -83,7 +86,7 @@ class InventarioView:
         self.new_lote_btn = ft.ElevatedButton(
             "Registrar Lote",
             icon=ft.Icons.ADD_BOX,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._open_new_lote_modal,
         )
 
@@ -115,26 +118,18 @@ class InventarioView:
                         run_spacing=10,
                     ),
                     bgcolor=SURFACE,
-                    border_radius=12,
-                    padding=15,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.02, ft.Colors.BLACK),
-                    ),
+                    border_radius=RADIUS_MD,
+                    padding=SP_3,
+                    shadow=ELEVATION_1,
                 ),
                 ft.Container(height=10),
                 ft.Container(
                     content=self.lotes_table_container,
                     expand=True,
                     bgcolor=SURFACE,
-                    border_radius=12,
+                    border_radius=RADIUS_MD,
                     padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    shadow=ELEVATION_1,
                 ),
             ],
             expand=True,
@@ -188,16 +183,16 @@ class InventarioView:
                     f_vencimiento = l.get("fecha_vencimiento", "")[:10]
 
                     if estado_str == "vencido":
-                        badge_color = ERROR
+                        estado_tone = "error"
                         estado_label = "VENCIDO"
                     elif estado_str == "proximo_vencer":
-                        badge_color = WARNING
+                        estado_tone = "warning"
                         estado_label = "POR VENCER"
                     elif estado_str == "agotado":
-                        badge_color = TEXT_SECONDARY
+                        estado_tone = "neutral"
                         estado_label = "AGOTADO"
                     else:
-                        badge_color = SUCCESS
+                        estado_tone = "success"
                         estado_label = "ACTIVO"
 
                     def make_delete_handler(lote_data):
@@ -212,7 +207,7 @@ class InventarioView:
                                 ft.DataCell(ft.Text(str(l.get("stock_actual", 0)))),
                                 ft.DataCell(ft.Text(f_ingreso)),
                                 ft.DataCell(ft.Text(f_vencimiento)),
-                                ft.DataCell(ft.Text(estado_label, color=badge_color, weight=ft.FontWeight.BOLD)),
+                                ft.DataCell(Badge(estado_label, tone=estado_tone)),
                                 ft.DataCell(
                                     ft.IconButton(
                                         ft.Icons.DELETE,
@@ -335,7 +330,7 @@ class InventarioView:
         self.dlg_lote_cancel_btn = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(self.lote_dialog))
         self.dlg_lote_save_btn = ft.ElevatedButton(
             "Registrar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._save_lote),
         )
 
@@ -447,7 +442,7 @@ class InventarioView:
                 await self._load_lotes()
 
         btn_cancelar = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
-        btn_eliminar = ft.ElevatedButton("Eliminar", style=ft.ButtonStyle(bgcolor=ERROR, color=ft.Colors.WHITE), on_click=run_delete)
+        btn_eliminar = ft.ElevatedButton("Eliminar", style=ft.ButtonStyle(bgcolor=ERROR, color=BONE), on_click=run_delete)
 
         confirm_dlg = ft.AlertDialog(
             title=ft.Text("Confirmar Eliminación de Lote"),
@@ -511,26 +506,18 @@ class InventarioView:
                         run_spacing=10,
                     ),
                     bgcolor=SURFACE,
-                    border_radius=12,
-                    padding=15,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.02, ft.Colors.BLACK),
-                    ),
+                    border_radius=RADIUS_MD,
+                    padding=SP_3,
+                    shadow=ELEVATION_1,
                 ),
                 ft.Container(height=10),
                 ft.Container(
                     content=self.kardex_table_container,
                     expand=True,
                     bgcolor=SURFACE,
-                    border_radius=12,
+                    border_radius=RADIUS_MD,
                     padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    shadow=ELEVATION_1,
                 ),
             ],
             expand=True,
