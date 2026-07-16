@@ -1,5 +1,5 @@
+import datetime
 import logging
-from datetime import datetime
 import flet as ft
 from app.stores.app_state import app_state
 from app.design_system import (
@@ -29,7 +29,7 @@ class DashboardView:
         self.alerts_col = ft.Column(expand=True)
 
         self.last_updated_text = ft.Text(
-            f"Actualizado: {datetime.now().strftime('%H:%M:%S')}",
+            f"Actualizado: {datetime.datetime.now().strftime('%H:%M:%S')}",
             size=11, color=INK_500,
         )
 
@@ -406,6 +406,6 @@ class DashboardView:
             ]
 
         # Refresh the "last updated" chip
-        self.last_updated_text.value = f"Actualizado: {datetime.now().strftime('%H:%M:%S')}"
+        self.last_updated_text.value = f"Actualizado: {datetime.datetime.now().strftime('%H:%M:%S')}"
 
         self.page.update()
