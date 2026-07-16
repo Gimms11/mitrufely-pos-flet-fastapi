@@ -38,6 +38,11 @@ class CajaView:
                 content=self._build_turno_tab(),
             ),
             ft.Tab(
+                text="Movimientos",
+                icon=ft.Icons.SWAP_HORIZONTAL_CIRCLE,
+                content=self._build_movimientos_tab(),
+            ),
+            ft.Tab(
                 text="Historial de Turnos",
                 icon=ft.Icons.HISTORY,
                 content=self._build_history_tab(),
@@ -72,8 +77,10 @@ class CajaView:
         if self.tabs.selected_index == 0:
             await self._load_turno_actual()
         elif self.tabs.selected_index == 1:
-            await self._load_turnos_history()
+            await self._load_movimientos()
         elif self.tabs.selected_index == 2:
+            await self._load_turnos_history()
+        elif self.tabs.selected_index == 3:
             await self._load_all_cajas()
 
     async def _load_turno_actual(self):
