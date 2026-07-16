@@ -1,15 +1,15 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    BONE as SURFACE,
+    BONE,
+    INK as TEXT_PRIMARY,
+    INK_500 as TEXT_SECONDARY,
     SUCCESS,
     ERROR,
-    WARNING,
-    SURFACE,
+    ELEVATION_1,
 )
 
 class UsuariosView:
@@ -33,7 +33,7 @@ class UsuariosView:
         self.new_btn = ft.ElevatedButton(
             "Nuevo Usuario",
             icon=ft.Icons.PERSON_ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._open_create_modal,
         )
 
@@ -76,11 +76,7 @@ class UsuariosView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    shadow=ELEVATION_1,
                 ),
             ],
             expand=True,
@@ -268,7 +264,7 @@ class UsuariosView:
         self.dlg_cancel_btn = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
         self.dlg_save_btn = ft.ElevatedButton(
             "Guardar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._save_user),
         )
 
