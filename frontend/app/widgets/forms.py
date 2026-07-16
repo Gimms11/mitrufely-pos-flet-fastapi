@@ -13,7 +13,7 @@ resalta en rojo y muestra su propio mensaje, en el momento.
 """
 
 import flet as ft
-from app.theme import PRIMARY, ERROR, SUCCESS
+from app.design_system import BURGUNDY as PRIMARY, ERROR, SUCCESS
 
 _NEUTRAL_BORDER = PRIMARY
 

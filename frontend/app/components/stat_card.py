@@ -1,6 +1,6 @@
 """Unified KPI stat card."""
 import flet as ft
-from app.design_system import (BONE, BURGUNDY, ORANGE, INK, INK_500, OUTLINE_VARIANT,
+from app.design_system import (BONE, BURGUNDY, ORANGE, INK, INK_500,
                                SUCCESS, WARNING, ERROR, GOLD,
                                RADIUS_MD, SP_4, SP_5, ELEVATION_1)
 
@@ -50,7 +50,7 @@ class StatCard(ft.Container):
 
     def _hover(self, e):
         try:
-            e.control.bgcolor = "#FCFBF9" if e.data == "true" else BONE
+            e.control.bgcolor = BONE if e.data == "true" else BONE
             e.control.update()
         except Exception:
             pass
