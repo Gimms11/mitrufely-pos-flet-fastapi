@@ -1,17 +1,33 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
 from app.stores.app_state import app_state
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    CREAM as BACKGROUND,
+    INK as TEXT_PRIMARY,
+    INK_500 as TEXT_SECONDARY,
     SUCCESS,
     ERROR,
     WARNING,
-    SURFACE,
+    BONE as SURFACE,
+    ORANGE,
+    BURGUNDY,
+    OUTLINE,
+    OUTLINE_VARIANT,
+    INK,
+    RADIUS_MD,
+    RADIUS_LG,
+    SP_2,
+    SP_3,
+    SP_4,
+    SP_5,
+    ELEVATION_1,
+    anim,
+    MOTION_NORMAL,
 )
+from app.components import ProductTile, CartLine
+from app.ui.inputs import FormField
 import datetime
 from app.utils import format_money, safe_float
 
@@ -159,21 +175,17 @@ class POSView:
         )
 
         # Filters
-        self.prod_search = ft.TextField(
-            label="Buscar Producto",
-            hint_text="Nombre del producto...",
-            expand=True,
+        self.prod_search = FormField(
+            "Buscar Producto",
+            hint="Nombre del producto...",
             on_change=self._filter_products,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
         )
+        self.prod_search.expand = True
 
         self.cat_filter = ft.Dropdown(
             label="Categoría",
             width=180,
             on_change=self._filter_products,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
         )
 
         # Products grid
@@ -190,13 +202,11 @@ class POSView:
             "Cliente: Público General", weight=ft.FontWeight.W_600, color=TEXT_PRIMARY
         )
         self.client_points_text = ft.Text("", size=12, color=PRIMARY)
-        self.client_search_input = ft.TextField(
-            label="DNI / RUC o Nombre",
-            hint_text="Buscar cliente...",
+        self.client_search_input = FormField(
+            "DNI / RUC o Nombre",
+            hint="Buscar cliente...",
             width=200,
             on_submit=self._on_client_search,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
         )
 
         # Cart Table
@@ -209,14 +219,14 @@ class POSView:
             on_change=self._on_use_points_changed,
             disabled=True,
         )
-        self.points_input = ft.TextField(
-            label="Puntos a canjear",
+        self.points_input = FormField(
+            "Puntos a canjear",
             width=120,
             value="0",
             keyboard_type=ft.KeyboardType.NUMBER,
-            disabled=True,
             on_change=self._clear_points_discount,
         )
+        self.points_input.disabled = True
         self.apply_points_btn = ft.IconButton(
             ft.Icons.CHECK,
             icon_color=PRIMARY,
@@ -235,28 +245,24 @@ class POSView:
                 ft.dropdown.Option("FACTURA"),
             ],
             on_change=self._on_doc_type_changed,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
         )
 
         # Totals
         self.subtotal_label = ft.Text("S/. 0.00", size=13, weight=ft.FontWeight.BOLD)
         self.igv_label = ft.Text("S/. 0.00", size=13, color=TEXT_SECONDARY)
         self.total_label = ft.Text(
-            "S/. 0.00", size=20, weight=ft.FontWeight.BOLD, color=PRIMARY
+            "S/. 0.00", size=20, weight=ft.FontWeight.BOLD, color=ORANGE,
+            font_family="Fraunces",
         )
 
-        self.pay_btn = ft.ElevatedButton(
+        # PrimaryButton is a subclass of ft.ElevatedButton, so the runtime
+        # mutations of .style / .text in _calculate_totals still apply.
+        from app.ui.buttons import PrimaryButton
+        self.pay_btn = PrimaryButton(
             "COBRAR",
             icon=ft.Icons.POINT_OF_SALE,
-            width=320,
-            height=56,
-            style=ft.ButtonStyle(
-                bgcolor=PRIMARY,
-                color=ft.Colors.WHITE,
-                shape=ft.RoundedRectangleBorder(radius=10),
-                text_style=ft.TextStyle(size=18, weight=ft.FontWeight.BOLD),
-            ),
+            full_width=True,
+            size="lg",
             on_click=self._open_checkout_modal,
         )
 
@@ -275,28 +281,20 @@ class POSView:
                     content=self.products_grid,
                     expand=True,
                     bgcolor=SURFACE,
-                    border_radius=12,
-                    padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    border_radius=RADIUS_MD,
+                    padding=SP_3,
+                    shadow=ELEVATION_1,
                 ),
             ],
             expand=True,
         )
 
         right_side = ft.Container(
-            width=380,
+            width=400,
             bgcolor=SURFACE,
-            border_radius=12,
-            padding=15,
-            shadow=ft.BoxShadow(
-                spread_radius=1,
-                blur_radius=10,
-                color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-            ),
+            border_radius=RADIUS_MD,
+            padding=SP_4,
+            shadow=ELEVATION_1,
             content=ft.Column(
                 [
                     # Client Search Header
@@ -351,10 +349,10 @@ class POSView:
                     ),
                     ft.Container(
                         content=self.cart_list,
-                        height=150,
-                        border=ft.border.all(1, ft.Colors.GREY_300),
-                        border_radius=8,
-                        padding=5,
+                        expand=True,
+                        border=ft.border.all(1, OUTLINE_VARIANT),
+                        border_radius=RADIUS_MD,
+                        padding=SP_2,
                     ),
                     ft.Divider(height=10),
                     # Points Canje (compacto)
@@ -416,6 +414,11 @@ class POSView:
         query = self.prod_search.value.strip().lower() if self.prod_search.value else ""
         cat_val = self.cat_filter.value
 
+        # Lookup category name by id for tile subtitle
+        cat_name_by_id = {
+            str(c["id_categoria"]): c["nombre"] for c in self.categories
+        }
+
         for p in self.products:
             # Filters
             if (
@@ -430,84 +433,29 @@ class POSView:
             stock = p.get("stock_actual", 0)
             price = float(p.get("precio") or 0.0)
             is_low_stock = stock <= p.get("stock_minimo", 2)
-            stock_color = (
-                ERROR if stock <= 0 else (WARNING if is_low_stock else TEXT_SECONDARY)
+            stock_status = "out" if stock <= 0 else ("low" if is_low_stock else "ok")
+
+            # Tile subtitle: product code if present, else category name
+            category_label = (
+                p.get("codigo")
+                or cat_name_by_id.get(str(p.get("id_categoria")))
+                or ""
             )
 
             def make_add_handler(prod_data):
                 return lambda e: self._add_to_cart(prod_data)
 
-            self.products_grid.controls.append(
-                ft.Container(
-                    bgcolor=ft.Colors.WHITE,
-                    border_radius=10,
-                    padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=5,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
-                    content=ft.Column(
-                        [
-                            ft.Row(
-                                [
-                                    ft.Icon(
-                                        ft.Icons.SHOPPING_BAG_OUTLINED,
-                                        color=PRIMARY,
-                                        size=24,
-                                    ),
-                                    ft.Text(
-                                        p.get("codigo") or "",
-                                        size=10,
-                                        color=TEXT_SECONDARY,
-                                    ),
-                                ],
-                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                            ),
-                            ft.Text(
-                                p["nombre"],
-                                size=12,
-                                weight=ft.FontWeight.BOLD,
-                                color=TEXT_PRIMARY,
-                                max_lines=2,
-                                overflow=ft.TextOverflow.ELLIPSIS,
-                                height=30,
-                            ),
-                            ft.Row(
-                                [
-                                    ft.Text(
-                                        f"S/. {price:.2f}",
-                                        size=13,
-                                        weight=ft.FontWeight.BOLD,
-                                        color=PRIMARY,
-                                    ),
-                                    ft.Text(
-                                        f"Stock: {stock}",
-                                        size=11,
-                                        color=stock_color,
-                                        weight=ft.FontWeight.W_600,
-                                    ),
-                                ],
-                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                            ),
-                            ft.ElevatedButton(
-                                "Agregar",
-                                icon=ft.Icons.ADD,
-                                disabled=stock <= 0,
-                                style=ft.ButtonStyle(
-                                    bgcolor=PRIMARY,
-                                    color=ft.Colors.WHITE,
-                                    shape=ft.RoundedRectangleBorder(radius=6),
-                                    padding=ft.padding.all(5),
-                                ),
-                                on_click=make_add_handler(p),
-                            ),
-                        ],
-                        spacing=5,
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    ),
-                )
+            tile = ProductTile(
+                name=p["nombre"],
+                price=price,
+                stock_status=stock_status,
+                category=category_label,
+                on_click=make_add_handler(p),
             )
+            # Out-of-stock tiles shouldn't trigger add-to-cart
+            if stock <= 0:
+                tile.on_click = None
+            self.products_grid.controls.append(tile)
         self.page.update()
 
     def _filter_products(self, e):
@@ -775,69 +723,13 @@ class POSView:
                 return lambda e: self._delete_cart_item(p_id)
 
             self.cart_list.controls.append(
-                ft.Container(
-                    padding=5,
-                    bgcolor=BACKGROUND,
-                    border_radius=8,
-                    content=ft.Row(
-                        [
-                            ft.Column(
-                                [
-                                    ft.Text(
-                                        item["nombre"],
-                                        size=12,
-                                        weight=ft.FontWeight.W_600,
-                                        color=TEXT_PRIMARY,
-                                        overflow=ft.TextOverflow.ELLIPSIS,
-                                        width=150,
-                                        max_lines=1,
-                                    ),
-                                    ft.Text(
-                                        f"S/. {item['precio_unitario']:.2f}",
-                                        size=11,
-                                        color=TEXT_SECONDARY,
-                                    ),
-                                ],
-                                spacing=1,
-                            ),
-                            ft.Row(
-                                [
-                                    ft.IconButton(
-                                        ft.Icons.REMOVE,
-                                        icon_size=14,
-                                        padding=0,
-                                        on_click=make_change_handler(prod_id, False),
-                                    ),
-                                    ft.Text(
-                                        str(item["cantidad"]),
-                                        size=12,
-                                        weight=ft.FontWeight.BOLD,
-                                    ),
-                                    ft.IconButton(
-                                        ft.Icons.ADD,
-                                        icon_size=14,
-                                        padding=0,
-                                        on_click=make_change_handler(prod_id, True),
-                                    ),
-                                ],
-                                spacing=0,
-                            ),
-                            ft.Text(
-                                f"S/. {item['precio_unitario'] * item['cantidad']:.2f}",
-                                size=12,
-                                weight=ft.FontWeight.BOLD,
-                                color=TEXT_PRIMARY,
-                            ),
-                            ft.IconButton(
-                                ft.Icons.DELETE_OUTLINE,
-                                icon_color=ERROR,
-                                icon_size=16,
-                                padding=0,
-                                on_click=make_delete_handler(prod_id),
-                            ),
-                        ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    ),
+                CartLine(
+                    name=item["nombre"],
+                    qty=item["cantidad"],
+                    line_total=item["precio_unitario"] * item["cantidad"],
+                    on_inc=make_change_handler(prod_id, True),
+                    on_dec=make_change_handler(prod_id, False),
+                    on_remove=make_delete_handler(prod_id),
                 )
             )
         self._calculate_totals()
