@@ -11,14 +11,15 @@ Uso tipico desde una vista:
 
 Para no tener que reescribir las ~60 llamadas existentes a `_show_toast`,
 cada vista delega en `notify` mapeando su argumento `color` (las constantes
-de `app.theme`) al `kind` equivalente.
+de `app.design_system`) al `kind` equivalente.
 """
 
 import flet as ft
-from app.theme import PRIMARY, ERROR, WARNING, SUCCESS, INFO, ON_SURFACE
+from app.design_system import (BURGUNDY as PRIMARY, ERROR, WARNING, SUCCESS,
+                               BURGUNDY as INFO, INK as ON_SURFACE)
 
 
-# Mapa color (constante de theme) -> kind normalizado.
+# Mapa color (constante de design_system) -> kind normalizado.
 # Permite que las vistas sigan pasando SUCCESS/ERROR/WARNING/PRIMARY.
 _COLOR_TO_KIND = {
     SUCCESS: "success",
@@ -56,7 +57,7 @@ def notify(page: ft.Page, message: str, kind: str = "info"):
 def notify_by_color(page: ft.Page, message: str, color: str):
     """Compatibilidad con la antigua firma `_show_toast(text, color)`.
 
-    Acepta directamente las constantes de `app.theme` (SUCCESS, ERROR, ...)
+    Acepta directamente las constantes de `app.design_system` (SUCCESS, ERROR, ...)
     y las traduce al kind correspondiente. Pensado para que cada vista delegue
     su `_show_toast` en una sola linea sin tocar sus llamadas internas.
     """

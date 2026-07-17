@@ -1,14 +1,20 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
 from app.stores.app_state import app_state
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY,
+    ORANGE,
+    BONE,
+    INK,
+    INK_500,
     ERROR,
+    SP_8,
+    SP_4,
+    anim,
+    MOTION_SLOW,
 )
+from app.ui.inputs import FormField
+from app.ui.buttons import PrimaryButton
 
 
 class LoginView:
@@ -17,84 +23,107 @@ class LoginView:
         self.on_login_success = on_login_success
 
     def build(self):
-        self.email_field = ft.TextField(
-            label="Email",
-            width=320,
+        self.email_field = FormField(
+            "Email",
             prefix_icon=ft.Icons.EMAIL,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
             on_change=self._clear_error,
             on_submit=self._on_submit,
         )
-        self.password_field = ft.TextField(
-            label="Contraseña",
+        self.password_field = FormField(
+            "Contraseña",
             password=True,
-            can_reveal_password=True,
-            width=320,
+            can_reveal=True,
             prefix_icon=ft.Icons.LOCK,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
             on_change=self._clear_error,
             on_submit=self._on_submit,
         )
         self.error_text = ft.Text("", color=ERROR, size=13)
-        self.login_btn = ft.ElevatedButton(
+        self.loading_indicator = ft.ProgressBar(visible=False, color=BURGUNDY)
+        self.login_btn = PrimaryButton(
             "Iniciar Sesión",
-            width=320,
-            height=44,
-            style=ft.ButtonStyle(
-                bgcolor=PRIMARY,
-                color=ft.Colors.WHITE,
-                shape=ft.RoundedRectangleBorder(radius=8),
-            ),
             on_click=self._on_login,
+            full_width=True,
+            size="lg",
         )
-        self.loading_indicator = ft.ProgressBar(width=320, visible=False, color=PRIMARY)
 
-        return ft.Container(
+        # --- Brand panel (left) ---
+        brand_panel = ft.Container(
             expand=True,
-            bgcolor=BACKGROUND,
+            bgcolor=BURGUNDY,
+            padding=SP_8,
             content=ft.Column(
                 alignment=ft.MainAxisAlignment.CENTER,
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.START,
                 controls=[
-                    ft.Icon(ft.Icons.STORE, size=72, color=PRIMARY),
                     ft.Text(
-                        "MitrufelyPOS",
-                        size=34,
-                        weight=ft.FontWeight.BOLD,
-                        color=PRIMARY_DARK,
+                        "Mitrufely",
+                        font_family="Fraunces",
+                        size=48,
+                        weight=ft.FontWeight.W_700,
+                        color=BONE,
                     ),
-                    ft.Text(
-                        "Sistema de Ventas e Inventarios",
-                        size=15,
-                        color=TEXT_SECONDARY,
-                    ),
-                    ft.Divider(height=36, color=ft.Colors.TRANSPARENT),
                     ft.Container(
-                        padding=ft.padding.all(32),
-                        border_radius=12,
-                        bgcolor=ft.Colors.WHITE,
-                        shadow=ft.BoxShadow(
-                            spread_radius=1,
-                            blur_radius=15,
-                            color=ft.Colors.with_opacity(0.1, ft.Colors.BLACK),
-                        ),
-                        content=ft.Column(
-                            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                            spacing=14,
-                            controls=[
-                                self.email_field,
-                                self.password_field,
-                                self.error_text,
-                                self.loading_indicator,
-                                ft.Container(height=6),
-                                self.login_btn,
-                            ],
-                        ),
+                        width=60,
+                        height=4,
+                        bgcolor=ORANGE,
+                        border_radius=2,
+                        margin=ft.margin.only(top=4, bottom=SP_4),
+                    ),
+                    ft.Text(
+                        "Sistema POS artesanal para panaderías y pastelerías",
+                        font_family="Inter",
+                        size=15,
+                        color=BONE,
+                        opacity=0.85,
+                        max_lines=2,
                     ),
                 ],
             ),
+        )
+
+        # --- Form panel (right) ---
+        header = ft.Column(
+            spacing=2,
+            controls=[
+                ft.Text(
+                    "Bienvenido",
+                    font_family="Fraunces",
+                    size=28,
+                    weight=ft.FontWeight.W_600,
+                    color=INK,
+                ),
+                ft.Text(
+                    "Inicia sesión para continuar",
+                    size=13,
+                    color=INK_500,
+                ),
+            ],
+        )
+
+        form_panel = ft.Container(
+            width=480,
+            bgcolor=BONE,
+            padding=SP_8,
+            animate=anim(MOTION_SLOW),
+            content=ft.Column(
+                alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                spacing=14,
+                controls=[
+                    header,
+                    self.email_field,
+                    self.password_field,
+                    self.error_text,
+                    self.loading_indicator,
+                    ft.Row([self.login_btn]),
+                ],
+            ),
+        )
+
+        return ft.Row(
+            [brand_panel, form_panel],
+            expand=True,
+            spacing=0,
         )
 
     def _set_loading(self, loading: bool):

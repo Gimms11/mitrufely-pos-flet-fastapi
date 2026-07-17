@@ -1,17 +1,20 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
 from app.stores.app_state import app_state
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    BONE as SURFACE,
+    INK_500 as TEXT_SECONDARY,
     SUCCESS,
     ERROR,
     WARNING,
-    SURFACE,
+    BONE,
+    ELEVATION_1,
 )
+from app.components import StatCard
+from app.ui.feedback import EmptyState
+from app.ui.buttons import SecondaryButton
 import datetime
 from app.utils import format_money, safe_float
 
@@ -37,13 +40,10 @@ class ReportesView:
         else:
             # Standard cajero has no reports
             return ft.Container(
-                content=ft.Column(
-                    [
-                        ft.Icon(ft.Icons.LOCK, color=ERROR, size=48),
-                        ft.Text("Acceso Denegado: Su rol no tiene acceso a reportes.", size=16, color=ERROR, weight=ft.FontWeight.BOLD),
-                    ],
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                content=EmptyState(
+                    icon=ft.Icons.LOCK_OUTLINE,
+                    title="Acceso restringido",
+                    message="Su rol no tiene acceso a reportes.",
                 ),
                 alignment=ft.alignment.center,
                 expand=True,
@@ -155,14 +155,12 @@ class ReportesView:
             border_color=PRIMARY,
             col={"xs": 12, "sm": 6, "md": 3},
         )
-        self.v_filter_btn = ft.ElevatedButton(
+        self.v_filter_btn = SecondaryButton(
             "Consultar",
             icon=ft.Icons.SEARCH,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
-            on_click=lambda e: self.page.run_task(self._load_ventas_report),
-            height=48,
-            col={"xs": 12, "sm": 6, "md": 2},
+            on_click=lambda e: self.page.run_task(self._on_filter_ventas),
         )
+        self.v_filter_btn.col = {"xs": 12, "sm": 6, "md": 2}
 
         self.v_table_container = ft.Container(
             content=ft.ProgressRing(color=PRIMARY),
@@ -182,7 +180,7 @@ class ReportesView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=15,
-                    shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.02, ft.Colors.BLACK)),
+                    shadow=ELEVATION_1,
                 ),
                 ft.Container(height=10),
                 ft.Container(
@@ -191,11 +189,18 @@ class ReportesView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=10,
-                    shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
+                    shadow=ELEVATION_1,
                 )
             ],
             expand=True,
         )
+
+    async def _on_filter_ventas(self):
+        self.v_filter_btn.set_loading(True)
+        self.page.update()
+        await self._load_ventas_report()
+        self.v_filter_btn.set_loading(False)
+        self.page.update()
 
     async def _load_ventas_report(self):
         self.v_table_container.content = ft.ProgressRing(color=PRIMARY)
@@ -274,16 +279,19 @@ class ReportesView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=columns,
                                     rows=rows,
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.v_table_container.alignment = ft.alignment.top_left
+                self.v_table_container.alignment = ft.alignment.top_center
         except Exception as ex:
             self.v_table_container.content = ft.Text(f"Error al cargar reporte de ventas: {str(ex)}", color=ERROR)
         self.page.update()
@@ -309,7 +317,7 @@ class ReportesView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=10,
-                    shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
+                    shadow=ELEVATION_1,
                 )
             ],
             expand=True,
@@ -352,6 +360,7 @@ class ReportesView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Producto")),
                                         ft.DataColumn(ft.Text("Categoría")),
@@ -364,11 +373,13 @@ class ReportesView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.s_table_container.alignment = ft.alignment.top_left
+                self.s_table_container.alignment = ft.alignment.top_center
         except Exception as ex:
             self.s_table_container.content = ft.Text(f"Error al cargar alerta de stocks: {str(ex)}", color=ERROR)
         self.page.update()
@@ -413,14 +424,12 @@ class ReportesView:
             border_color=PRIMARY,
             col={"xs": 12, "sm": 6, "md": 6},
         )
-        self.c_filter_btn = ft.ElevatedButton(
+        self.c_filter_btn = SecondaryButton(
             "Consultar",
             icon=ft.Icons.SEARCH,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
-            on_click=lambda e: self.page.run_task(self._load_cuadre_report),
-            height=48,
-            col={"xs": 12, "sm": 6, "md": 2},
+            on_click=lambda e: self.page.run_task(self._on_filter_cuadre),
         )
+        self.c_filter_btn.col = {"xs": 12, "sm": 6, "md": 2}
 
         self.c_table_container = ft.Container(
             content=ft.ProgressRing(color=PRIMARY),
@@ -440,7 +449,7 @@ class ReportesView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=15,
-                    shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.02, ft.Colors.BLACK)),
+                    shadow=ELEVATION_1,
                 ),
                 ft.Container(height=10),
                 ft.Container(
@@ -449,11 +458,18 @@ class ReportesView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=10,
-                    shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
+                    shadow=ELEVATION_1,
                 )
             ],
             expand=True,
         )
+
+    async def _on_filter_cuadre(self):
+        self.c_filter_btn.set_loading(True)
+        self.page.update()
+        await self._load_cuadre_report()
+        self.c_filter_btn.set_loading(False)
+        self.page.update()
 
     async def _load_cuadre_report(self):
         self.c_table_container.content = ft.ProgressRing(color=PRIMARY)
@@ -517,6 +533,7 @@ class ReportesView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Turno")),
                                         ft.DataColumn(ft.Text("Caja")),
@@ -533,11 +550,13 @@ class ReportesView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.c_table_container.alignment = ft.alignment.top_left
+                self.c_table_container.alignment = ft.alignment.top_center
         except Exception as ex:
             self.c_table_container.content = ft.Text(f"Error al cargar reporte de cuadres: {str(ex)}", color=ERROR)
         self.page.update()
@@ -577,30 +596,17 @@ class ReportesView:
             on_click=lambda e: self.page.open(self.pt_picker_to),
             col={"xs": 6, "sm": 3, "md": 4},
         )
-        self.pt_filter_btn = ft.ElevatedButton(
+        self.pt_filter_btn = SecondaryButton(
             "Consultar",
             icon=ft.Icons.SEARCH,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
-            on_click=lambda e: self.page.run_task(self._load_puntos_report),
-            height=48,
-            col={"xs": 12, "sm": 6, "md": 4},
+            on_click=lambda e: self.page.run_task(self._on_filter_puntos),
         )
+        self.pt_filter_btn.col = {"xs": 12, "sm": 6, "md": 4}
 
-        # Summary numbers
-        self.pt_acumulado = ft.Text("0", size=20, weight=ft.FontWeight.BOLD, color=SUCCESS)
-        self.pt_canjeado = ft.Text("0", size=20, weight=ft.FontWeight.BOLD, color=ERROR)
-        self.pt_expirado = ft.Text("0", size=20, weight=ft.FontWeight.BOLD, color=TEXT_SECONDARY)
-        self.pt_clientes = ft.Text("0", size=20, weight=ft.FontWeight.BOLD, color=PRIMARY)
-
-        summary_row = ft.Row(
-            [
-                self._create_summary_card("Acumulados", self.pt_acumulado, ft.Icons.ADD_CIRCLE, SUCCESS),
-                self._create_summary_card("Canjeados", self.pt_canjeado, ft.Icons.REMOVE_CIRCLE, ERROR),
-                self._create_summary_card("Expirados", self.pt_expirado, ft.Icons.TIMER_OFF, TEXT_SECONDARY),
-                self._create_summary_card("Clientes con Puntos", self.pt_clientes, ft.Icons.PEOPLE, PRIMARY),
-            ],
-            spacing=15,
-        )
+        # Summary KPI values (refreshed after each fetch)
+        self.pt_values = {"acumulado": 0, "canjeado": 0, "expirado": 0, "clientes": 0}
+        self.summary_row = ft.ResponsiveRow(spacing=15, run_spacing=15)
+        self._refresh_summary_cards()
 
         self.pt_table_container = ft.Container(
             content=ft.Text("Presione Consultar.", color=TEXT_SECONDARY),
@@ -620,10 +626,10 @@ class ReportesView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=15,
-                    shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.02, ft.Colors.BLACK)),
+                    shadow=ELEVATION_1,
                 ),
                 ft.Container(height=10),
-                summary_row,
+                self.summary_row,
                 ft.Divider(height=20),
                 ft.Text("Ranking de Clientes Destacados", size=15, weight=ft.FontWeight.BOLD, color=PRIMARY_DARK),
                 ft.Container(
@@ -632,28 +638,30 @@ class ReportesView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=10,
-                    shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
+                    shadow=ELEVATION_1,
                 )
             ],
             expand=True,
             scroll=ft.ScrollMode.AUTO,
         )
 
-    def _create_summary_card(self, label, value_ctrl, icon, color):
-        return ft.Container(
-            expand=True,
-            bgcolor=ft.Colors.WHITE,
-            padding=15,
-            border_radius=10,
-            shadow=ft.BoxShadow(spread_radius=1, blur_radius=5, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
-            content=ft.Row(
-                [
-                    ft.Column([ft.Text(label, size=11, color=TEXT_SECONDARY), value_ctrl], spacing=2, expand=True),
-                    ft.Icon(icon, color=color, size=24),
-                ],
-                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            )
-        )
+    def _create_summary_card(self, label, value, icon, color):
+        return StatCard(title=label, value=value, icon=icon, color=color)
+
+    def _refresh_summary_cards(self):
+        self.summary_row.controls = [
+            self._create_summary_card("Acumulados", str(self.pt_values["acumulado"]), ft.Icons.ADD_CIRCLE, SUCCESS),
+            self._create_summary_card("Canjeados", str(self.pt_values["canjeado"]), ft.Icons.REMOVE_CIRCLE, ERROR),
+            self._create_summary_card("Expirados", str(self.pt_values["expirado"]), ft.Icons.TIMER_OFF, TEXT_SECONDARY),
+            self._create_summary_card("Clientes con Puntos", str(self.pt_values["clientes"]), ft.Icons.PEOPLE, PRIMARY),
+        ]
+
+    async def _on_filter_puntos(self):
+        self.pt_filter_btn.set_loading(True)
+        self.page.update()
+        await self._load_puntos_report()
+        self.pt_filter_btn.set_loading(False)
+        self.page.update()
 
     async def _load_puntos_report(self):
         self.pt_table_container.content = ft.ProgressRing(color=PRIMARY)
@@ -666,12 +674,15 @@ class ReportesView:
 
         try:
             res = await api_client.get("/reportes/puntos", params=params)
-            
+
             # Populate KPI metrics
-            self.pt_acumulado.value = str(res.get("puntos_acumulados", 0))
-            self.pt_canjeado.value = str(res.get("puntos_canjeados", 0))
-            self.pt_expirado.value = str(res.get("puntos_expirados", 0))
-            self.pt_clientes.value = str(res.get("clientes_con_puntos", 0))
+            self.pt_values = {
+                "acumulado": res.get("puntos_acumulados", 0),
+                "canjeado": res.get("puntos_canjeados", 0),
+                "expirado": res.get("puntos_expirados", 0),
+                "clientes": res.get("clientes_con_puntos", 0),
+            }
+            self._refresh_summary_cards()
             
             top_clients = res.get("top_clientes", [])
             
@@ -696,6 +707,7 @@ class ReportesView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("ID Cliente")),
                                         ft.DataColumn(ft.Text("Nombre Cliente")),
@@ -706,11 +718,13 @@ class ReportesView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.pt_table_container.alignment = ft.alignment.top_left
+                self.pt_table_container.alignment = ft.alignment.top_center
         except Exception as ex:
             self.pt_table_container.content = ft.Text(f"Error al cargar reporte de puntos: {str(ex)}", color=ERROR)
         self.page.update()

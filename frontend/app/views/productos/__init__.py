@@ -1,18 +1,20 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    BONE as SURFACE,
+    BONE,
+    INK as TEXT_PRIMARY,
+    INK_500 as TEXT_SECONDARY,
+    OUTLINE,
     SUCCESS,
     ERROR,
     WARNING,
-    SURFACE,
+    ELEVATION_1,
+    BURGUNDY_TINT,
 )
-from decimal import Decimal
-
+from app.ui.buttons import PrimaryButton, SecondaryButton, GhostButton, DestructiveButton
 class ProductosView:
     def __init__(self, page: ft.Page):
         self.page = page
@@ -52,26 +54,21 @@ class ProductosView:
             col={"xs": 12, "sm": 4, "md": 2},
         )
 
-        self.search_btn = ft.ElevatedButton(
+        self.search_btn = SecondaryButton(
             "Buscar",
             icon=ft.Icons.SEARCH,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
             on_click=self._on_search_submit,
-            height=48,
-            col={"xs": 6, "sm": 4, "md": 1.5},
         )
-        self.clear_btn = ft.ElevatedButton(
+        self.search_btn.col = {"xs": 6, "sm": 4, "md": 1.5}
+        self.clear_btn = SecondaryButton(
             "Limpiar",
             icon=ft.Icons.CLEAR,
-            style=ft.ButtonStyle(bgcolor=ft.Colors.GREY_300, color=ft.Colors.BLACK),
             on_click=self._on_search_clear,
-            height=48,
-            col={"xs": 6, "sm": 4, "md": 1.5},
         )
-        self.new_btn = ft.ElevatedButton(
+        self.clear_btn.col = {"xs": 6, "sm": 4, "md": 1.5}
+        self.new_btn = PrimaryButton(
             "Nuevo Producto",
             icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
             on_click=self._open_create_modal,
         )
 
@@ -147,11 +144,7 @@ class ProductosView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=15,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.02, ft.Colors.BLACK),
-                    ),
+                    shadow=ELEVATION_1,
                 ),
                 ft.Container(height=10),
                 ft.Container(
@@ -160,11 +153,7 @@ class ProductosView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    shadow=ELEVATION_1,
                 ),
                 pagination_row,
             ],
@@ -253,11 +242,25 @@ class ProductosView:
                     def make_delete_handler(prod):
                         return lambda e: self.page.run_task(self._confirm_delete_product, prod)
 
+                    img_url = p.get("imagen_url")
+                    if img_url:
+                        lead = ft.Container(
+                            content=ft.Image(src=img_url, fit=ft.ImageFit.COVER, width=32, height=32, border_radius=4),
+                            width=32, height=32,
+                        )
+                    else:
+                        lead = ft.Container(
+                            content=ft.Icon(ft.Icons.BAKERY_DINING, size=18, color=PRIMARY),
+                            width=32, height=32, bgcolor=BURGUNDY_TINT, border_radius=4,
+                            alignment=ft.alignment.center,
+                        )
+                    nombre_celda = ft.Row([lead, ft.Text(p.get("nombre", ""))], spacing=10, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+
                     rows.append(
                         ft.DataRow(
                             cells=[
                                 ft.DataCell(ft.Text(f"P{p.get('id_producto', ''):03d}")),
-                                ft.DataCell(ft.Text(p.get("nombre", ""))),
+                                ft.DataCell(nombre_celda),
                                 ft.DataCell(ft.Text(p.get("categoria") or "-")),
                                 ft.DataCell(ft.Text(f"S/. {float(p.get('precio', 0)):.2f}")),
                                 ft.DataCell(
@@ -298,6 +301,7 @@ class ProductosView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Código")),
                                         ft.DataColumn(ft.Text("Nombre")),
@@ -312,11 +316,13 @@ class ProductosView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.table_container.alignment = ft.alignment.top_left
+                self.table_container.alignment = ft.alignment.top_center
 
             # Update pagination controls
             total_paginas = max(1, (self.total_productos + self.limite - 1) // self.limite)
@@ -448,10 +454,9 @@ class ProductosView:
         )
 
         self.dlg_error_text = ft.Text("", color=ERROR, size=13)
-        self.dlg_cancel_btn = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
-        self.dlg_save_btn = ft.ElevatedButton(
+        self.dlg_cancel_btn = GhostButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
+        self.dlg_save_btn = PrimaryButton(
             "Guardar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
             on_click=lambda e: self.page.run_task(self._save_product),
         )
 
@@ -532,7 +537,7 @@ class ProductosView:
             "estado": estado,
         }
 
-        self.dlg_save_btn.disabled = True
+        self.dlg_save_btn.set_loading(True)
         self.dlg_cancel_btn.disabled = True
         self.page.update()
 
@@ -546,12 +551,12 @@ class ProductosView:
             await self._load_productos()
         except APIError as ex:
             self.dlg_error_text.value = ex.message
-            self.dlg_save_btn.disabled = False
+            self.dlg_save_btn.set_loading(False)
             self.dlg_cancel_btn.disabled = False
             self.page.update()
         except Exception as ex:
             self.dlg_error_text.value = f"Error al guardar: {str(ex)}"
-            self.dlg_save_btn.disabled = False
+            self.dlg_save_btn.set_loading(False)
             self.dlg_cancel_btn.disabled = False
             self.page.update()
 
@@ -576,8 +581,8 @@ class ProductosView:
                 self._show_toast("Error de conexión", ERROR)
                 await self._load_productos()
 
-        btn_cancelar = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
-        btn_desactivar = ft.ElevatedButton("Desactivar", style=ft.ButtonStyle(bgcolor=ERROR, color=ft.Colors.WHITE), on_click=run_delete)
+        btn_cancelar = GhostButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
+        btn_desactivar = DestructiveButton("Desactivar", on_click=run_delete)
 
         confirm_dlg = ft.AlertDialog(
             title=ft.Text("Confirmar Desactivación de Producto"),

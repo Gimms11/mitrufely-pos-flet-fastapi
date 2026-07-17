@@ -1,17 +1,39 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
 from app.stores.app_state import app_state
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    CREAM as BACKGROUND,
+    INK as TEXT_PRIMARY,
+    INK_500 as TEXT_SECONDARY,
     SUCCESS,
     ERROR,
     WARNING,
-    SURFACE,
+    BONE as SURFACE,
+    ORANGE,
+    BURGUNDY,
+    BURGUNDY_TINT,
+    OUTLINE,
+    OUTLINE_VARIANT,
+    INK,
+    RADIUS_SM,
+    RADIUS_MD,
+    RADIUS_LG,
+    SP_1,
+    SP_2,
+    SP_3,
+    SP_4,
+    SP_5,
+    SP_8,
+    ELEVATION_1,
+    ELEVATION_2,
+    anim,
+    MOTION_NORMAL,
 )
+from app.components import ProductTile, CartLine
+from app.ui.inputs import FormField
+from app.ui.buttons import PrimaryButton, SecondaryButton, DestructiveButton
 import datetime
 from app.utils import format_money, safe_float
 
@@ -159,28 +181,24 @@ class POSView:
         )
 
         # Filters
-        self.prod_search = ft.TextField(
-            label="Buscar Producto",
-            hint_text="Nombre del producto...",
-            expand=True,
+        self.prod_search = FormField(
+            "Buscar Producto",
+            hint="Nombre del producto...",
             on_change=self._filter_products,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
         )
+        self.prod_search.expand = True
 
         self.cat_filter = ft.Dropdown(
             label="Categoría",
             width=180,
             on_change=self._filter_products,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
         )
 
         # Products grid
         self.products_grid = ft.GridView(
             expand=True,
-            runs_count=3,
             max_extent=220,
+            child_aspect_ratio=1.2,
             spacing=10,
             run_spacing=10,
         )
@@ -190,14 +208,12 @@ class POSView:
             "Cliente: Público General", weight=ft.FontWeight.W_600, color=TEXT_PRIMARY
         )
         self.client_points_text = ft.Text("", size=12, color=PRIMARY)
-        self.client_search_input = ft.TextField(
-            label="DNI / RUC o Nombre",
-            hint_text="Buscar cliente...",
-            width=200,
+        self.client_search_input = FormField(
+            "DNI / RUC o Nombre",
+            hint="Buscar cliente...",
             on_submit=self._on_client_search,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
         )
+        self.client_search_input.expand = True
 
         # Cart Table
         self.cart_list = ft.Column(spacing=5, expand=True, scroll=ft.ScrollMode.AUTO)
@@ -209,14 +225,14 @@ class POSView:
             on_change=self._on_use_points_changed,
             disabled=True,
         )
-        self.points_input = ft.TextField(
-            label="Puntos a canjear",
+        self.points_input = FormField(
+            "Puntos a canjear",
             width=120,
             value="0",
             keyboard_type=ft.KeyboardType.NUMBER,
-            disabled=True,
             on_change=self._clear_points_discount,
         )
+        self.points_input.disabled = True
         self.apply_points_btn = ft.IconButton(
             ft.Icons.CHECK,
             icon_color=PRIMARY,
@@ -229,85 +245,30 @@ class POSView:
         self.doc_type_dropdown = ft.Dropdown(
             label="Comprobante",
             value="BOLETA",
-            width=150,
             options=[
                 ft.dropdown.Option("BOLETA"),
                 ft.dropdown.Option("FACTURA"),
             ],
             on_change=self._on_doc_type_changed,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
+            expand=True,
         )
 
         # Totals
         self.subtotal_label = ft.Text("S/. 0.00", size=13, weight=ft.FontWeight.BOLD)
-        self.discount_label = ft.Text("S/. 0.00", size=13, color=ERROR)
         self.igv_label = ft.Text("S/. 0.00", size=13, color=TEXT_SECONDARY)
         self.total_label = ft.Text(
-            "S/. 0.00", size=20, weight=ft.FontWeight.BOLD, color=PRIMARY
+            "S/. 0.00", size=20, weight=ft.FontWeight.BOLD, color=ORANGE,
+            font_family="Fraunces",
         )
 
-        # Payments list
-        self.payment_type = ft.Dropdown(
-            label="Método de Pago",
-            value="EFECTIVO",
-            width=130,
-            options=[
-                ft.dropdown.Option("EFECTIVO"),
-                ft.dropdown.Option("YAPE"),
-                ft.dropdown.Option("PLIN"),
-                ft.dropdown.Option("TRANSFERENCIA"),
-            ],
-            on_change=self._on_payment_type_changed,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
-        )
-        self.payment_amount = ft.TextField(
-            label="Monto",
-            width=110,
-            keyboard_type=ft.KeyboardType.NUMBER,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
-            on_change=self._on_payment_amount_change,
-        )
-        # Boton "Monto Exacto": autocompleta el saldo pendiente (evita errores de tipeo)
-        self.exact_amount_btn = ft.TextButton(
-            "Exacto",
-            icon=ft.Icons.TASK_ALT,
-            on_click=self._fill_exact_amount,
-            tooltip="Rellenar con el monto exacto pendiente",
-        )
-        # Atajos rapidos de efectivo (denominaciones comunes en Peru)
-        self.quick_20_btn = ft.TextButton("S/20", on_click=lambda e: self._set_payment_amount(20))
-        self.quick_50_btn = ft.TextButton("S/50", on_click=lambda e: self._set_payment_amount(50))
-        self.quick_100_btn = ft.TextButton("S/100", on_click=lambda e: self._set_payment_amount(100))
-        self.payment_op_num = ft.TextField(
-            label="Nro Operación",
-            width=120,
-            hint_text="Op. (req. digital)",
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
-        )
-        self.payments_column = ft.Column(spacing=3, scroll=ft.ScrollMode.AUTO)
-        self.total_paid_label = ft.Text("S/. 0.00", size=13, weight=ft.FontWeight.W_600)
-        self.pending_label = ft.Text(
-            "S/. 0.00", size=13, weight=ft.FontWeight.W_600, color=ERROR
-        )
-        self.change_label = ft.Text(
-            "S/. 0.00", size=13, weight=ft.FontWeight.W_600, color=SUCCESS
-        )
-
-        self.pay_btn = ft.ElevatedButton(
+        # PrimaryButton is a subclass of ft.ElevatedButton, so the runtime
+        # mutations of .style / .text in _calculate_totals still apply.
+        from app.ui.buttons import PrimaryButton
+        self.pay_btn = PrimaryButton(
             "COBRAR",
             icon=ft.Icons.POINT_OF_SALE,
-            width=320,
-            height=56,
-            style=ft.ButtonStyle(
-                bgcolor=PRIMARY,
-                color=ft.Colors.WHITE,
-                shape=ft.RoundedRectangleBorder(radius=10),
-                text_style=ft.TextStyle(size=18, weight=ft.FontWeight.BOLD),
-            ),
+            full_width=True,
+            size="lg",
             on_click=self._open_checkout_modal,
         )
 
@@ -326,28 +287,20 @@ class POSView:
                     content=self.products_grid,
                     expand=True,
                     bgcolor=SURFACE,
-                    border_radius=12,
-                    padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    border_radius=RADIUS_MD,
+                    padding=SP_3,
+                    shadow=ELEVATION_1,
                 ),
             ],
             expand=True,
         )
 
         right_side = ft.Container(
-            width=380,
+            width=400,
             bgcolor=SURFACE,
-            border_radius=12,
-            padding=15,
-            shadow=ft.BoxShadow(
-                spread_radius=1,
-                blur_radius=10,
-                color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-            ),
+            border_radius=RADIUS_MD,
+            padding=SP_4,
+            shadow=ELEVATION_1,
             content=ft.Column(
                 [
                     # Client Search Header
@@ -402,10 +355,10 @@ class POSView:
                     ),
                     ft.Container(
                         content=self.cart_list,
-                        height=150,
-                        border=ft.border.all(1, ft.Colors.GREY_300),
-                        border_radius=8,
-                        padding=5,
+                        expand=True,
+                        border=ft.border.all(1, OUTLINE_VARIANT),
+                        border_radius=RADIUS_MD,
+                        padding=SP_2,
                     ),
                     ft.Divider(height=10),
                     # Points Canje (compacto)
@@ -438,9 +391,10 @@ class POSView:
                     ),
                     ft.Container(height=5),
                     # --- Boton COBRAR grande y siempre visible ---
-                    self.pay_btn,
+                    ft.Row([self.pay_btn]),
                 ],
                 spacing=5,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             ),
         )
 
@@ -467,6 +421,11 @@ class POSView:
         query = self.prod_search.value.strip().lower() if self.prod_search.value else ""
         cat_val = self.cat_filter.value
 
+        # Lookup category name by id for tile subtitle
+        cat_name_by_id = {
+            str(c["id_categoria"]): c["nombre"] for c in self.categories
+        }
+
         for p in self.products:
             # Filters
             if (
@@ -481,84 +440,30 @@ class POSView:
             stock = p.get("stock_actual", 0)
             price = float(p.get("precio") or 0.0)
             is_low_stock = stock <= p.get("stock_minimo", 2)
-            stock_color = (
-                ERROR if stock <= 0 else (WARNING if is_low_stock else TEXT_SECONDARY)
+            stock_status = "out" if stock <= 0 else ("low" if is_low_stock else "ok")
+
+            # Tile subtitle: product code if present, else category name
+            category_label = (
+                p.get("codigo")
+                or cat_name_by_id.get(str(p.get("id_categoria")))
+                or ""
             )
 
             def make_add_handler(prod_data):
                 return lambda e: self._add_to_cart(prod_data)
 
-            self.products_grid.controls.append(
-                ft.Container(
-                    bgcolor=ft.Colors.WHITE,
-                    border_radius=10,
-                    padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=5,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
-                    content=ft.Column(
-                        [
-                            ft.Row(
-                                [
-                                    ft.Icon(
-                                        ft.Icons.SHOPPING_BAG_OUTLINED,
-                                        color=PRIMARY,
-                                        size=24,
-                                    ),
-                                    ft.Text(
-                                        p.get("codigo") or "",
-                                        size=10,
-                                        color=TEXT_SECONDARY,
-                                    ),
-                                ],
-                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                            ),
-                            ft.Text(
-                                p["nombre"],
-                                size=12,
-                                weight=ft.FontWeight.BOLD,
-                                color=TEXT_PRIMARY,
-                                max_lines=2,
-                                overflow=ft.TextOverflow.ELLIPSIS,
-                                height=30,
-                            ),
-                            ft.Row(
-                                [
-                                    ft.Text(
-                                        f"S/. {price:.2f}",
-                                        size=13,
-                                        weight=ft.FontWeight.BOLD,
-                                        color=PRIMARY,
-                                    ),
-                                    ft.Text(
-                                        f"Stock: {stock}",
-                                        size=11,
-                                        color=stock_color,
-                                        weight=ft.FontWeight.W_600,
-                                    ),
-                                ],
-                                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                            ),
-                            ft.ElevatedButton(
-                                "Agregar",
-                                icon=ft.Icons.ADD,
-                                disabled=stock <= 0,
-                                style=ft.ButtonStyle(
-                                    bgcolor=PRIMARY,
-                                    color=ft.Colors.WHITE,
-                                    shape=ft.RoundedRectangleBorder(radius=6),
-                                    padding=ft.padding.all(5),
-                                ),
-                                on_click=make_add_handler(p),
-                            ),
-                        ],
-                        spacing=5,
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    ),
-                )
+            tile = ProductTile(
+                name=p["nombre"],
+                price=price,
+                stock_status=stock_status,
+                category=category_label,
+                imagen_url=p.get("imagen_url"),
+                on_click=make_add_handler(p),
             )
+            # Out-of-stock tiles shouldn't trigger add-to-cart
+            if stock <= 0:
+                tile.on_click = None
+            self.products_grid.controls.append(tile)
         self.page.update()
 
     def _filter_products(self, e):
@@ -650,7 +555,10 @@ class POSView:
             )
 
         self.sel_client_dlg = ft.AlertDialog(
-            title=ft.Text("Seleccione un Cliente"),
+            title=ft.Text(
+                "Seleccione un Cliente", weight=ft.FontWeight.BOLD,
+                color=PRIMARY_DARK, font_family="Fraunces",
+            ),
             content=ft.Column(rows, scroll=ft.ScrollMode.AUTO, height=200, width=400),
             actions=[
                 ft.TextButton(
@@ -669,7 +577,8 @@ class POSView:
             width=120,
         )
         self.q_num_doc = ft.TextField(
-            label="Número Documento", expand=True, border_color=PRIMARY
+            label="Número Documento", expand=True,
+            border_color=OUTLINE, focused_border_color=PRIMARY,
         )
         self.q_nombres = ft.TextField(label="Nombres / Razón Social", expand=True)
         self.q_ap_pat = ft.TextField(label="Apellido Paterno", expand=True)
@@ -754,7 +663,10 @@ class POSView:
                 self.page.update()
 
         self.quick_client_dlg = ft.AlertDialog(
-            title=ft.Text("Registro Rápido de Cliente"),
+            title=ft.Text(
+                "Registro Rápido de Cliente", weight=ft.FontWeight.BOLD,
+                color=PRIMARY_DARK, font_family="Fraunces",
+            ),
             content=ft.Column(
                 [
                     ft.Row(
@@ -782,7 +694,7 @@ class POSView:
                 ),
                 ft.ElevatedButton(
                     "Guardar y Seleccionar",
-                    style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+                    style=ft.ButtonStyle(bgcolor=PRIMARY, color=SURFACE),
                     on_click=save_quick_client,
                 ),
             ],
@@ -826,69 +738,13 @@ class POSView:
                 return lambda e: self._delete_cart_item(p_id)
 
             self.cart_list.controls.append(
-                ft.Container(
-                    padding=5,
-                    bgcolor=BACKGROUND,
-                    border_radius=8,
-                    content=ft.Row(
-                        [
-                            ft.Column(
-                                [
-                                    ft.Text(
-                                        item["nombre"],
-                                        size=12,
-                                        weight=ft.FontWeight.W_600,
-                                        color=TEXT_PRIMARY,
-                                        overflow=ft.TextOverflow.ELLIPSIS,
-                                        width=150,
-                                        max_lines=1,
-                                    ),
-                                    ft.Text(
-                                        f"S/. {item['precio_unitario']:.2f}",
-                                        size=11,
-                                        color=TEXT_SECONDARY,
-                                    ),
-                                ],
-                                spacing=1,
-                            ),
-                            ft.Row(
-                                [
-                                    ft.IconButton(
-                                        ft.Icons.REMOVE,
-                                        icon_size=14,
-                                        padding=0,
-                                        on_click=make_change_handler(prod_id, False),
-                                    ),
-                                    ft.Text(
-                                        str(item["cantidad"]),
-                                        size=12,
-                                        weight=ft.FontWeight.BOLD,
-                                    ),
-                                    ft.IconButton(
-                                        ft.Icons.ADD,
-                                        icon_size=14,
-                                        padding=0,
-                                        on_click=make_change_handler(prod_id, True),
-                                    ),
-                                ],
-                                spacing=0,
-                            ),
-                            ft.Text(
-                                f"S/. {item['precio_unitario'] * item['cantidad']:.2f}",
-                                size=12,
-                                weight=ft.FontWeight.BOLD,
-                                color=TEXT_PRIMARY,
-                            ),
-                            ft.IconButton(
-                                ft.Icons.DELETE_OUTLINE,
-                                icon_color=ERROR,
-                                icon_size=16,
-                                padding=0,
-                                on_click=make_delete_handler(prod_id),
-                            ),
-                        ],
-                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                    ),
+                CartLine(
+                    name=item["nombre"],
+                    qty=item["cantidad"],
+                    line_total=item["precio_unitario"] * item["cantidad"],
+                    on_inc=make_change_handler(prod_id, True),
+                    on_dec=make_change_handler(prod_id, False),
+                    on_remove=make_delete_handler(prod_id),
                 )
             )
         self._calculate_totals()
@@ -1001,11 +857,11 @@ class POSView:
         total, subtotal, igv, net_subtotal = self._compute_totals()
 
         self.subtotal_label.value = f"S/. {subtotal:.2f}"
-        self.discount_label.value = f"S/. {self.points_discount:.2f}"
         self.igv_label.value = f"S/. {igv:.2f}"
         self.total_label.value = f"S/. {total:.2f}"
 
-        # calculate payment summaries
+        # calculate payment summaries (kept for reference; the side-panel labels
+        # that consumed these were removed in favor of the checkout modal).
         total_paid = sum(p["monto"] for p in self.payments)
         pending = max(0.0, total - total_paid)
         change = 0.0
@@ -1018,79 +874,23 @@ class POSView:
             if cash_paid > 0:
                 change = total_paid - total
 
-        self.total_paid_label.value = f"S/. {total_paid:.2f}"
-        self.pending_label.value = f"S/. {pending:.2f}"
-        self.change_label.value = f"S/. {change:.2f}"
-
         # El boton lateral COBRAR solo abre el modal; su color indica si hay carrito.
         if not self._submitting:
             if self.cart_items and app_state.turno_abierto:
                 self.pay_btn.style = ft.ButtonStyle(
-                    bgcolor=SUCCESS, color=ft.Colors.WHITE,
+                    bgcolor=ORANGE, color=SURFACE,
                     text_style=ft.TextStyle(size=18, weight=ft.FontWeight.BOLD),
-                    shape=ft.RoundedRectangleBorder(radius=10),
+                    shape=ft.RoundedRectangleBorder(radius=RADIUS_MD),
                 )
                 self.pay_btn.text = f"COBRAR  S/. {total:.2f}"
             else:
                 self.pay_btn.style = ft.ButtonStyle(
-                    bgcolor=ft.Colors.GREY_400, color=ft.Colors.WHITE,
+                    bgcolor=OUTLINE, color=TEXT_SECONDARY,
                     text_style=ft.TextStyle(size=18, weight=ft.FontWeight.BOLD),
-                    shape=ft.RoundedRectangleBorder(radius=10),
+                    shape=ft.RoundedRectangleBorder(radius=RADIUS_MD),
                 )
                 self.pay_btn.text = "COBRAR"
         self.page.update()
-
-    def _on_add_payment(self, e):
-        from app.widgets.forms import validate_money, mark_field_error, clear_field
-
-        ptype = self.payment_type.value or "EFECTIVO"
-        op_num = (self.payment_op_num.value or "").strip() or None
-
-        # Validacion visual del monto
-        amt, err = validate_money(self.payment_amount.value or "", "El monto")
-        if err:
-            mark_field_error(self.payment_amount, err)
-            self.page.update()
-            return
-        clear_field(self.payment_amount)
-
-        # Validacion: medios digitales requieren Nro. de Operacion (evita fraude/desorden)
-        DIGITAL_METHODS = ("YAPE", "PLIN", "TRANSFERENCIA")
-        if ptype in DIGITAL_METHODS and not op_num:
-            mark_field_error(
-                self.payment_op_num,
-                f"El Nro. de Operacion es obligatorio para pagos con {ptype}.",
-            )
-            self.page.update()
-            return
-        clear_field(self.payment_op_num)
-
-        # Totales actuales
-        total, _, _, _ = self._compute_totals()
-        total_paid = sum(p["monto"] for p in self.payments)
-        pending = max(0.0, total - total_paid)
-
-        # Solo EFECTIVO puede superar el total (para dar vuelto).
-        if ptype != "EFECTIVO" and amt > pending + 0.001:
-            mark_field_error(
-                self.payment_amount,
-                f"El pago con {ptype} no puede exceder el saldo pendiente (S/. {pending:.2f}).",
-            )
-            self._show_toast(
-                f"Solo EFECTIVO puede superar el total. Saldo pendiente: S/. {pending:.2f}.",
-                WARNING,
-            )
-            self.page.update()
-            return
-
-        self.payments.append(
-            {"tipo_pago": ptype, "monto": amt, "numero_operacion": op_num}
-        )
-        self.payment_amount.value = ""
-        self.payment_op_num.value = ""
-        self._render_payments()
-
-    # --- AUTOMATIZACION DEL FLUJO DE PAGO ---
 
     def _compute_totals(self):
         """Calcula (total, subtotal, igv, net_subtotal) en base al carrito actual."""
@@ -1100,71 +900,6 @@ class POSView:
         total = max(0.0, total_antes_descuento - self.points_discount)
         net_subtotal = max(0.0, subtotal - self.points_discount)
         return total, subtotal, igv, net_subtotal
-
-    def _on_payment_type_changed(self, e):
-        """Muestra/oculta los atajos de efectivo segun el metodo elegido."""
-        is_cash = self.payment_type.value == "EFECTIVO"
-        self.quick_20_btn.visible = is_cash
-        self.quick_50_btn.visible = is_cash
-        self.quick_100_btn.visible = is_cash
-        # Para medios digitales, enfocar el Nro Operacion y pre-llenar el monto exacto.
-        if not is_cash:
-            self._fill_exact_amount(None)
-        self.page.update()
-
-    def _on_payment_amount_change(self, e):
-        """Limpia el borde rojo de error mientras el cajero corrige el monto."""
-        from app.widgets.forms import clear_field
-        clear_field(self.payment_amount)
-
-    def _set_payment_amount(self, amount: float):
-        """Atajo: pone un monto fijo (S/20, S/50, S/100) en el campo de pago."""
-        self.payment_amount.value = f"{amount:.2f}"
-        from app.widgets.forms import clear_field
-        clear_field(self.payment_amount)
-        self.page.update()
-
-    def _fill_exact_amount(self, e):
-        """Rellena el monto del pago con el saldo exacto pendiente (cero tipeo)."""
-        from app.widgets.forms import clear_field
-        total, _, _, _ = self._compute_totals()
-        total_paid = sum(p["monto"] for p in self.payments)
-        pending = max(0.0, total - total_paid)
-        self.payment_amount.value = f"{pending:.2f}"
-        clear_field(self.payment_amount)
-        self.page.update()
-
-    def _delete_payment(self, index):
-        self.payments.pop(index)
-        self._render_payments()
-
-    def _render_payments(self):
-        self.payments_column.controls.clear()
-        for i, p in enumerate(self.payments):
-            op_str = f" (Op: {p['numero_operacion']})" if p["numero_operacion"] else ""
-
-            def make_delete_click(idx):
-                return lambda e: self._delete_payment(idx)
-
-            self.payments_column.controls.append(
-                ft.Row(
-                    [
-                        ft.Icon(ft.Icons.MONETIZATION_ON, size=16, color=PRIMARY),
-                        ft.Text(
-                            f"{p['tipo_pago']}: S/. {p['monto']:.2f}{op_str}", size=12
-                        ),
-                        ft.IconButton(
-                            ft.Icons.DELETE_OUTLINE,
-                            icon_color=ERROR,
-                            icon_size=14,
-                            padding=0,
-                            on_click=make_delete_click(i),
-                        ),
-                    ],
-                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                )
-            )
-        self._calculate_totals()
 
     # ======================= MODAL DE COBRO =======================
     # Pantalla dedicada para cobrar: se abre al tocar COBRAR y centraliza
@@ -1195,7 +930,6 @@ class POSView:
         self.ck_method = ft.Dropdown(
             label="Método de pago",
             value="EFECTIVO",
-            width=160,
             options=[
                 ft.dropdown.Option("EFECTIVO"),
                 ft.dropdown.Option("YAPE"),
@@ -1208,26 +942,25 @@ class POSView:
         self.ck_amount = ft.TextField(
             label="Monto a pagar (S/.)",
             value=f"{total:.2f}",
-            width=180,
             keyboard_type=ft.KeyboardType.NUMBER,
             text_size=16,
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
+            border_color=OUTLINE,
+            focused_border_color=PRIMARY,
             on_change=self._on_ck_amount_change,
+            expand=True,
         )
         # Botones de accion rapida para el monto
         self.ck_exact_btn = ft.ElevatedButton(
             "Saldo Exacto",
             icon=ft.Icons.TASK_ALT,
             on_click=self._ck_fill_exact,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=SURFACE),
         )
         self.ck_op_num = ft.TextField(
             label="Nro. Operación",
-            width=180,
             hint_text="Requerido para Yape/Plin/Transferencia",
-            border_color=PRIMARY,
-            focused_border_color=PRIMARY_DARK,
+            border_color=OUTLINE,
+            focused_border_color=PRIMARY,
             visible=False,
         )
         # Botones de denominaciones rapidas (efectivo)
@@ -1235,26 +968,26 @@ class POSView:
             [
                 ft.ElevatedButton(
                     "S/ 20", on_click=lambda e: self._ck_set_amount(20),
-                    style=ft.ButtonStyle(bgcolor=ft.Colors.GREY_200),
+                    style=ft.ButtonStyle(bgcolor=BURGUNDY_TINT, color=PRIMARY),
                     expand=True,
                 ),
                 ft.ElevatedButton(
                     "S/ 50", on_click=lambda e: self._ck_set_amount(50),
-                    style=ft.ButtonStyle(bgcolor=ft.Colors.GREY_200),
+                    style=ft.ButtonStyle(bgcolor=BURGUNDY_TINT, color=PRIMARY),
                     expand=True,
                 ),
                 ft.ElevatedButton(
                     "S/ 100", on_click=lambda e: self._ck_set_amount(100),
-                    style=ft.ButtonStyle(bgcolor=ft.Colors.GREY_200),
+                    style=ft.ButtonStyle(bgcolor=BURGUNDY_TINT, color=PRIMARY),
                     expand=True,
                 ),
                 ft.ElevatedButton(
                     "S/ 150", on_click=lambda e: self._ck_set_amount(150),
-                    style=ft.ButtonStyle(bgcolor=ft.Colors.GREY_200),
+                    style=ft.ButtonStyle(bgcolor=BURGUNDY_TINT, color=PRIMARY),
                     expand=True,
                 ),
             ],
-            spacing=5,
+            spacing=SP_1,
         )
 
         # Boton AGREGAR PAGO (grande y obvio)
@@ -1263,67 +996,74 @@ class POSView:
             icon=ft.Icons.ADD_CIRCLE,
             height=48,
             style=ft.ButtonStyle(
-                bgcolor=PRIMARY, color=ft.Colors.WHITE,
+                bgcolor=PRIMARY, color=SURFACE,
                 text_style=ft.TextStyle(size=15, weight=ft.FontWeight.BOLD),
-                shape=ft.RoundedRectangleBorder(radius=8),
+                shape=ft.RoundedRectangleBorder(radius=RADIUS_MD),
             ),
             on_click=lambda e: self.page.run_task(self._ck_add_payment, e),
         )
 
         # Lista de pagos registrados
-        self.ck_payments_list = ft.Column(spacing=6, scroll=ft.ScrollMode.AUTO, height=140)
+        self.ck_payments_list = ft.Column(spacing=SP_1, scroll=ft.ScrollMode.AUTO, expand=True)
 
         # Etiquetas de totales dentro del modal
-        self.ck_total_label = ft.Text(f"S/. {total:.2f}", size=26, weight=ft.FontWeight.BOLD, color=PRIMARY)
-        self.ck_paid_label = ft.Text("S/. 0.00", size=18, weight=ft.FontWeight.BOLD)
-        self.ck_pending_label = ft.Text(f"S/. {total:.2f}", size=18, weight=ft.FontWeight.BOLD, color=ERROR)
+        self.ck_total_label = ft.Text(
+            f"S/. {total:.2f}", size=26, weight=ft.FontWeight.BOLD, color=PRIMARY,
+            font_family="Fraunces",
+        )
+        self.ck_paid_label = ft.Text(
+            "S/. 0.00", size=18, weight=ft.FontWeight.BOLD
+        )
+        self.ck_pending_label = ft.Text(
+            f"S/. {total:.2f}", size=18, weight=ft.FontWeight.BOLD, color=ERROR
+        )
         self.ck_change_label = ft.Text("S/. 0.00", size=16, color=SUCCESS)
 
         self.ck_error = ft.Text("", color=ERROR, size=13)
 
-        # Boton CONFIRMAR VENTA (grande)
-        self.ck_confirm_btn = ft.ElevatedButton(
+        # Boton CONFIRMAR VENTA (grande) —橙色 CTA cuando hay saldo cubierto.
+        # La mutación en runtime (disabled/text) se aplica en _refresh_checkout_modal_state
+        # y _on_submit_sale; PrimaryButton es un ElevatedButton y soporta .disabled/.text.
+        self.ck_confirm_btn = PrimaryButton(
             "CONFIRMAR PAGO Y FACTURAR",
             icon=ft.Icons.CHECK_CIRCLE,
-            height=56,
-            style=ft.ButtonStyle(
-                bgcolor=ft.Colors.GREY_400,
-                color=ft.Colors.WHITE,
-                text_style=ft.TextStyle(size=18, weight=ft.FontWeight.BOLD),
-                shape=ft.RoundedRectangleBorder(radius=10),
-            ),
+            size="lg",
             on_click=lambda e: self.page.run_task(self._on_submit_sale, e),
         )
 
         # --- Layout del modal ---
         left_panel = ft.Container(
             expand=True,
-            bgcolor=ft.Colors.WHITE,
-            border_radius=10,
-            padding=20,
+            bgcolor=SURFACE,
+            border=ft.border.all(1, OUTLINE_VARIANT),
+            border_radius=RADIUS_MD,
+            padding=SP_5,
             content=ft.Column(
                 [
                     ft.Text("REGISTRAR PAGO", size=18, weight=ft.FontWeight.BOLD, color=PRIMARY_DARK),
                     ft.Divider(height=5),
                     ft.Text("Método de pago", size=13, color=TEXT_SECONDARY),
                     self.ck_method,
-                    ft.Container(height=5),
+                    ft.Container(height=SP_1),
                     ft.Text("Monto", size=13, color=TEXT_SECONDARY),
-                    ft.Row([self.ck_amount, self.ck_exact_btn], spacing=8),
+                    ft.Row([self.ck_amount, self.ck_exact_btn], spacing=SP_2),
                     self.ck_cash_grid,
                     self.ck_op_num,
                     self.ck_add_payment_btn,
                     self.ck_error,
                 ],
-                spacing=8,
+                spacing=SP_2,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                expand=True,
             ),
         )
 
         right_panel = ft.Container(
             expand=True,
-            bgcolor=SURFACE,
-            border_radius=10,
-            padding=20,
+            bgcolor=BURGUNDY_TINT,
+            border=ft.border.all(1, OUTLINE_VARIANT),
+            border_radius=RADIUS_MD,
+            padding=SP_5,
             content=ft.Column(
                 [
                     ft.Text("RESUMEN", size=18, weight=ft.FontWeight.BOLD, color=PRIMARY_DARK),
@@ -1348,13 +1088,15 @@ class POSView:
                     ft.Text("Pagos registrados:", size=14, weight=ft.FontWeight.BOLD, color=PRIMARY_DARK),
                     self.ck_payments_list,
                 ],
-                spacing=8,
+                spacing=SP_2,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                expand=True,
             ),
         )
 
         content = ft.Row(
             [left_panel, right_panel],
-            spacing=15,
+            spacing=SP_4,
             width=820,
             height=500,
         )
@@ -1364,9 +1106,12 @@ class POSView:
             title=ft.Row(
                 [
                     ft.Icon(ft.Icons.POINT_OF_SALE, color=PRIMARY),
-                    ft.Text("Cobro de Venta", size=22, weight=ft.FontWeight.BOLD),
+                    ft.Text(
+                        "Cobro de Venta", size=22, weight=ft.FontWeight.BOLD,
+                        color=PRIMARY_DARK, font_family="Fraunces",
+                    ),
                 ],
-                spacing=10,
+                spacing=SP_2,
             ),
             content=content,
             actions=[
@@ -1399,7 +1144,7 @@ class POSView:
             self.ck_payments_list.controls.append(
                 ft.Container(
                     content=ft.Text("No hay pagos registrados aún.", color=TEXT_SECONDARY, size=13, italic=True),
-                    padding=10, alignment=ft.alignment.center,
+                    padding=SP_3, alignment=ft.alignment.center,
                 )
             )
         else:
@@ -1412,9 +1157,10 @@ class POSView:
 
                 self.ck_payments_list.controls.append(
                     ft.Container(
-                        bgcolor=ft.Colors.GREY_100,
-                        border_radius=8,
-                        padding=ft.padding.symmetric(horizontal=12, vertical=8),
+                        bgcolor=SURFACE,
+                        border=ft.border.all(1, OUTLINE_VARIANT),
+                        border_radius=RADIUS_SM,
+                        padding=ft.padding.symmetric(horizontal=SP_3, vertical=SP_2),
                         content=ft.Row(
                             [
                                 ft.Icon(icon, color=PRIMARY, size=20),
@@ -1432,21 +1178,14 @@ class POSView:
                     )
                 )
 
-        # Estado del boton CONFIRMAR
+        # Estado del boton CONFIRMAR — el CTA naranja (PrimaryButton) se conserva,
+        # solo se ajusta el texto/feedback. La mutacion .disabled/.text en runtime
+        # (_on_submit_sale) sigue funcionando igual.
         ready = pending <= 0.01 and len(self.payments) > 0
+        self.ck_confirm_btn.disabled = not ready
         if ready:
-            self.ck_confirm_btn.style = ft.ButtonStyle(
-                bgcolor=SUCCESS, color=ft.Colors.WHITE,
-                text_style=ft.TextStyle(size=18, weight=ft.FontWeight.BOLD),
-                shape=ft.RoundedRectangleBorder(radius=10),
-            )
             self.ck_confirm_btn.text = "CONFIRMAR PAGO Y FACTURAR  ✓"
         else:
-            self.ck_confirm_btn.style = ft.ButtonStyle(
-                bgcolor=ft.Colors.GREY_400, color=ft.Colors.WHITE,
-                text_style=ft.TextStyle(size=18, weight=ft.FontWeight.BOLD),
-                shape=ft.RoundedRectangleBorder(radius=10),
-            )
             self.ck_confirm_btn.text = "CONFIRMAR PAGO Y FACTURAR"
 
         # Actualizar monto sugerido si no hay pagos aun (pre-llenar con el total)
@@ -1464,9 +1203,16 @@ class POSView:
         is_cash = self.ck_method.value == "EFECTIVO"
         self.ck_cash_grid.visible = is_cash
         self.ck_op_num.visible = not is_cash
-        # Para metodos digitales, forzar el monto exacto
+        # Para metodos digitales, forzar el monto exacto y autocompletar nro de operacion
         if not is_cash:
             self._ck_fill_exact(None)
+            import datetime
+            import random
+            now_str = datetime.datetime.now().strftime("%H%M%S")
+            rand_num = random.randint(100, 999)
+            self.ck_op_num.value = f"{self.ck_method.value[:2]}-{now_str}{rand_num}"
+        else:
+            self.ck_op_num.value = ""
         self.page.update()
 
     def _on_ck_amount_change(self, e):
@@ -1534,10 +1280,17 @@ class POSView:
 
         # Agregar
         self.payments.append({"tipo_pago": ptype, "monto": amt, "numero_operacion": op_num})
-        self.ck_op_num.value = ""
-        # Sincronizar con la lista vieja del panel lateral
-        if hasattr(self, "payments_column"):
-            self._render_payments()
+        
+        # Regenerar nro de operacion para pagos digitales extra si sigue seleccionado
+        if self.ck_method.value != "EFECTIVO":
+            import datetime
+            import random
+            now_str = datetime.datetime.now().strftime("%H%M%S")
+            rand_num = random.randint(100, 999)
+            self.ck_op_num.value = f"{self.ck_method.value[:2]}-{now_str}{rand_num}"
+        else:
+            self.ck_op_num.value = ""
+            
         self._refresh_checkout_modal_state()
 
     # --- SUBMIT SALE ---
@@ -1652,7 +1405,7 @@ class POSView:
                 self.payments.clear()
                 self._clear_selected_client(None)
                 self._render_cart()
-                self._render_payments()
+                self._calculate_totals()
                 await self._load_products()
                 await self._check_turno()
             except APIError as ex:
@@ -1730,8 +1483,10 @@ class POSView:
             [
                 ft.Text(
                     "MITRUFELY POS",
-                    size=16,
+                    size=18,
                     weight=ft.FontWeight.BOLD,
+                    color=PRIMARY_DARK,
+                    font_family="Fraunces",
                     text_align=ft.TextAlign.CENTER,
                     width=320,
                 ),
@@ -1740,6 +1495,7 @@ class POSView:
                     if doc.get("tipo_documento") == "BOLETA"
                     else "Factura de Venta Electrónica",
                     size=12,
+                    color=TEXT_SECONDARY,
                     text_align=ft.TextAlign.CENTER,
                     width=320,
                 ),
@@ -1747,6 +1503,7 @@ class POSView:
                     num_doc,
                     size=13,
                     weight=ft.FontWeight.BOLD,
+                    color=PRIMARY,
                     text_align=ft.TextAlign.CENTER,
                     width=320,
                 ),
@@ -1788,18 +1545,22 @@ class POSView:
                 ),
                 ft.Row(
                     [
-                        ft.Text("TOTAL:", size=13, weight=ft.FontWeight.BOLD),
+                        ft.Text("TOTAL:", size=14, weight=ft.FontWeight.BOLD),
                         ft.Text(
                             format_money(sale.get('total')),
-                            size=13,
+                            size=16,
                             weight=ft.FontWeight.BOLD,
                             color=PRIMARY,
+                            font_family="Fraunces",
                         ),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
                 ft.Divider(height=10),
-                ft.Text("MÉTODOS DE PAGO:", size=11, weight=ft.FontWeight.BOLD),
+                ft.Text(
+                    "MÉTODOS DE PAGO:", size=11, weight=ft.FontWeight.BOLD,
+                    color=PRIMARY_DARK,
+                ),
                 ft.Column(pay_rows, spacing=2),
                 ft.Divider(height=10),
                 ft.Text(
@@ -1811,13 +1572,16 @@ class POSView:
                 ft.Text(
                     "¡Gracias por su compra!",
                     text_align=ft.TextAlign.CENTER,
-                    size=11,
+                    size=12,
+                    color=TEXT_SECONDARY,
+                    italic=True,
                     width=320,
                 ),
             ],
             spacing=5,
             width=320,
             scroll=ft.ScrollMode.AUTO,
+            tight=True,
         )
 
         ticket_dlg = ft.AlertDialog(
@@ -1849,25 +1613,28 @@ class POSView:
         self.hist_date_from = ft.TextField(
             label="Desde",
             value=datetime.date.today().replace(day=1).isoformat(),
-            border_color=PRIMARY,
+            border_color=OUTLINE,
+            focused_border_color=PRIMARY,
             read_only=True,
             suffix_icon=ft.Icons.CALENDAR_MONTH,
             on_click=lambda e: self.page.open(self.hist_picker_from),
-            col={"xs": 6, "sm": 3, "md": 2},
+            col={"xs": 6, "sm": 4, "md": 2},
         )
         self.hist_date_to = ft.TextField(
             label="Hasta",
             value=datetime.date.today().isoformat(),
-            border_color=PRIMARY,
+            border_color=OUTLINE,
+            focused_border_color=PRIMARY,
             read_only=True,
             suffix_icon=ft.Icons.CALENDAR_MONTH,
             on_click=lambda e: self.page.open(self.hist_picker_to),
-            col={"xs": 6, "sm": 3, "md": 2},
+            col={"xs": 6, "sm": 4, "md": 2},
         )
         self.hist_cajero = ft.TextField(
             label="ID Cajero",
-            border_color=PRIMARY,
-            col={"xs": 12, "sm": 4, "md": 2},
+            border_color=OUTLINE,
+            focused_border_color=PRIMARY,
+            col={"xs": 6, "sm": 4, "md": 2},
         )
         self.hist_estado = ft.Dropdown(
             label="Estado",
@@ -1877,36 +1644,37 @@ class POSView:
                 ft.dropdown.Option("PAGADO"),
                 ft.dropdown.Option("ANULADO"),
             ],
-            border_color=PRIMARY,
-            col={"xs": 12, "sm": 4, "md": 2},
+            border_color=OUTLINE,
+            focused_border_color=PRIMARY,
+            col={"xs": 6, "sm": 6, "md": 3},
         )
-        self.hist_search_btn = ft.ElevatedButton(
+        self.hist_search_btn = SecondaryButton(
             "Filtrar",
             icon=ft.Icons.FILTER_ALT,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
             on_click=self._on_filter_sales,
-            height=48,
-            col={"xs": 12, "sm": 4, "md": 2},
         )
+        self.hist_search_btn.col = {"xs": 12, "sm": 6, "md": 3}
 
         self.sales_table_container = ft.Container(
             content=ft.ProgressRing(color=PRIMARY),
             alignment=ft.alignment.center,
-            padding=50,
+            padding=SP_8,
             expand=True,
         )
 
         self.hist_prev_btn = ft.IconButton(
-            ft.Icons.ARROW_BACK, on_click=self._prev_sales_page
+            ft.Icons.ARROW_BACK, icon_color=PRIMARY, on_click=self._prev_sales_page
         )
         self.hist_next_btn = ft.IconButton(
-            ft.Icons.ARROW_FORWARD, on_click=self._next_sales_page
+            ft.Icons.ARROW_FORWARD, icon_color=PRIMARY, on_click=self._next_sales_page
         )
-        self.hist_page_indicator = ft.Text("Página 1", size=13, color=TEXT_SECONDARY)
+        self.hist_page_indicator = ft.Text(
+            "Página 1", size=13, color=TEXT_SECONDARY
+        )
 
         return ft.Column(
             [
-                ft.Container(height=10),
+                ft.Container(height=SP_3),
                 ft.Container(
                     content=ft.ResponsiveRow(
                         [
@@ -1916,25 +1684,23 @@ class POSView:
                             self.hist_estado,
                             self.hist_search_btn,
                         ],
-                        spacing=10, run_spacing=10,
+                        spacing=SP_2, run_spacing=SP_2,
                     ),
                     bgcolor=SURFACE,
-                    border_radius=12,
-                    padding=15,
-                    shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.02, ft.Colors.BLACK)),
+                    border=ft.border.all(1, OUTLINE_VARIANT),
+                    border_radius=RADIUS_MD,
+                    padding=SP_4,
+                    shadow=ELEVATION_1,
                 ),
-                ft.Container(height=10),
+                ft.Container(height=SP_3),
                 ft.Container(
                     content=self.sales_table_container,
                     expand=True,
                     bgcolor=SURFACE,
-                    border_radius=12,
-                    padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    border=ft.border.all(1, OUTLINE_VARIANT),
+                    border_radius=RADIUS_MD,
+                    padding=SP_3,
+                    shadow=ELEVATION_1,
                 ),
                 ft.Row(
                     [
@@ -1943,7 +1709,7 @@ class POSView:
                         self.hist_next_btn,
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
-                    spacing=10,
+                    spacing=SP_3,
                 ),
             ],
             expand=True,
@@ -2039,6 +1805,7 @@ class POSView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Venta")),
                                         ft.DataColumn(ft.Text("Cliente")),
@@ -2052,11 +1819,13 @@ class POSView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.sales_table_container.alignment = ft.alignment.top_left
+                self.sales_table_container.alignment = ft.alignment.top_center
 
             # update pagination
             total_pages = max(
@@ -2080,8 +1849,12 @@ class POSView:
         self.page.update()
 
     async def _on_filter_sales(self, e):
+        self.hist_search_btn.set_loading(True)
+        self.page.update()
         self.sales_page = 1
         await self._load_sales()
+        self.hist_search_btn.set_loading(False)
+        self.page.update()
 
     async def _prev_sales_page(self, e):
         if self.sales_page > 1:
@@ -2158,20 +1931,21 @@ class POSView:
             def make_void_handler(s_id):
                 return lambda e: self._open_void_sale_modal(s_id)
 
-            void_btn = ft.ElevatedButton(
+            void_btn = DestructiveButton(
                 "Anular Venta",
                 icon=ft.Icons.DELETE_FOREVER,
-                style=ft.ButtonStyle(bgcolor=ERROR, color=ft.Colors.WHITE),
-                visible=is_admin and is_pagado,
                 on_click=make_void_handler(sale_id),
             )
+            void_btn.visible = is_admin and is_pagado
 
             content = ft.Column(
                 [
                     ft.Text(
                         f"Venta #{sale_det['id_venta']}",
-                        size=14,
+                        size=16,
                         weight=ft.FontWeight.BOLD,
+                        color=PRIMARY_DARK,
+                        font_family="Fraunces",
                     ),
                     ft.Text(
                         f"Comprobante: {doc.get('tipo_documento', 'BOLETA')} {num_doc}",
@@ -2232,9 +2006,10 @@ class POSView:
                             ft.Text("TOTAL:", size=13, weight=ft.FontWeight.BOLD),
                             ft.Text(
                                 format_money(sale_det.get('total')),
-                                size=13,
+                                size=15,
                                 weight=ft.FontWeight.BOLD,
                                 color=PRIMARY,
+                                font_family="Fraunces",
                             ),
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -2251,6 +2026,7 @@ class POSView:
                     ft.Text(
                         f"Puntos Ganados: {sale_det.get('puntos_ganados', 0)} | Canjeados: {sale_det.get('puntos_utilizados', 0)}",
                         size=11,
+                        color=TEXT_SECONDARY,
                     ),
                 ],
                 spacing=8,
@@ -2260,7 +2036,12 @@ class POSView:
             )
 
             self.detail_dlg = ft.AlertDialog(
-                title=ft.Text("Detalle de Venta Completo"),
+                title=ft.Text(
+                    "Detalle de Venta Completo",
+                    weight=ft.FontWeight.BOLD,
+                    color=PRIMARY_DARK,
+                    font_family="Fraunces",
+                ),
                 content=content,
                 actions=[
                     void_btn,
@@ -2281,17 +2062,21 @@ class POSView:
             multiline=True,
             min_lines=2,
             max_lines=4,
-            border_color=PRIMARY,
+            border_color=OUTLINE,
+            focused_border_color=PRIMARY,
         )
         self.void_error = ft.Text("", color=ERROR, size=13)
-        self.void_confirm_btn = ft.ElevatedButton(
+        self.void_confirm_btn = DestructiveButton(
             "Confirmar Anulación",
-            style=ft.ButtonStyle(bgcolor=ERROR, color=ft.Colors.WHITE),
+            icon=ft.Icons.WARNING_AMBER,
             on_click=lambda e: self.page.run_task(self._submit_void_sale, sale_id),
         )
 
         self.void_dlg = ft.AlertDialog(
-            title=ft.Text("¿Anular Venta?"),
+            title=ft.Text(
+                "¿Anular Venta?", weight=ft.FontWeight.BOLD, color=ERROR,
+                font_family="Fraunces",
+            ),
             content=ft.Column(
                 [
                     ft.Text(
@@ -2321,7 +2106,7 @@ class POSView:
             self.page.update()
             return
 
-        self.void_confirm_btn.disabled = True
+        self.void_confirm_btn.set_loading(True)
         self.page.update()
 
         try:
@@ -2335,11 +2120,11 @@ class POSView:
             await self._load_sales()
         except APIError as ex:
             self.void_error.value = ex.message
-            self.void_confirm_btn.disabled = False
+            self.void_confirm_btn.set_loading(False)
             self.page.update()
         except Exception:
             self.void_error.value = "Error al conectar con la API"
-            self.void_confirm_btn.disabled = False
+            self.void_confirm_btn.set_loading(False)
             self.page.update()
 
     # --- TOAST/DIALOG HELPERS ---

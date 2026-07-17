@@ -1,16 +1,17 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
 from app.stores.app_state import app_state
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    BONE as SURFACE,
+    INK as TEXT_PRIMARY,
+    INK_500 as TEXT_SECONDARY,
     SUCCESS,
     ERROR,
     WARNING,
-    SURFACE,
+    MONO,
+    ELEVATION_1,
 )
 import datetime
 
@@ -128,7 +129,7 @@ class LogsView:
         self.filter_btn = ft.ElevatedButton(
             "Filtrar",
             icon=ft.Icons.FILTER_ALT,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
+            style=ft.ButtonStyle(bgcolor=PRIMARY, color=SURFACE),
             on_click=self._on_filter_click,
             col={"xs": 12, "sm": 6, "md": 1.5},
             height=48,
@@ -150,11 +151,7 @@ class LogsView:
             bgcolor=SURFACE,
             border_radius=12,
             padding=15,
-            shadow=ft.BoxShadow(
-                spread_radius=1,
-                blur_radius=10,
-                color=ft.Colors.with_opacity(0.02, ft.Colors.BLACK),
-            ),
+            shadow=ELEVATION_1,
         )
 
         # Table container
@@ -183,7 +180,7 @@ class LogsView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=10,
-                    shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK)),
+                    shadow=ELEVATION_1,
                 ),
                 ft.Row(
                     [
@@ -273,7 +270,7 @@ class LogsView:
                                 ft.DataCell(ft.Text(log.get("usuario") or f"ID: {log.get('id_usuario', '')}")),
                                 ft.DataCell(ft.Text((log.get("modulo") or "").upper())),
                                 ft.DataCell(ft.Text(action, color=action_color, weight=ft.FontWeight.BOLD)),
-                                ft.DataCell(ft.Text(log.get("detalle") or "-")),
+                                ft.DataCell(ft.Text(log.get("detalle") or "-", font_family=MONO, size=12)),
                                 ft.DataCell(ft.Text(log.get("ip_origen") or "-")),
                                 ft.DataCell(ft.Text(fecha_formatted)),
                             ]
@@ -285,6 +282,7 @@ class LogsView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("ID")),
                                         ft.DataColumn(ft.Text("Usuario")),
@@ -298,11 +296,13 @@ class LogsView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.table_container.alignment = ft.alignment.top_left
+                self.table_container.alignment = ft.alignment.top_center
 
             # update pagination
             total_pages = max(1, (self.total_logs + self.logs_limit - 1) // self.logs_limit)

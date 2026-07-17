@@ -37,7 +37,7 @@ async def listar_productos(
     q: str | None = Query(None),
     incluir_inactivos: bool = Query(False),
     db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_role("admin", "almacen")),
+    current_user=Depends(require_role("admin", "almacen", "cajero")),
 ):
     productos, total = await producto_service.listar_productos(
         db, pagina, limite, id_categoria, q, incluir_inactivos

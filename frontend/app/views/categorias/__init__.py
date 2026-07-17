@@ -1,17 +1,17 @@
 import flet as ft
 from app.services.api_client import api_client, APIError
-from app.theme import (
-    PRIMARY,
-    PRIMARY_DARK,
-    BACKGROUND,
-    TEXT_PRIMARY,
-    TEXT_SECONDARY,
+from app.design_system import (
+    BURGUNDY as PRIMARY,
+    BURGUNDY_DARK as PRIMARY_DARK,
+    BONE as SURFACE,
+    BONE,
+    INK as TEXT_PRIMARY,
+    INK_500 as TEXT_SECONDARY,
     SUCCESS,
     ERROR,
-    WARNING,
-    SURFACE,
+    ELEVATION_1,
 )
-
+from app.ui.buttons import PrimaryButton, GhostButton, DestructiveButton
 class CategoriasView:
     def __init__(self, page: ft.Page):
         self.page = page
@@ -19,10 +19,9 @@ class CategoriasView:
         self.editing_id = None
 
     def build(self):
-        self.new_btn = ft.ElevatedButton(
+        self.new_btn = PrimaryButton(
             "Nueva Categoría",
             icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
             on_click=self._open_create_modal,
         )
 
@@ -65,11 +64,7 @@ class CategoriasView:
                     bgcolor=SURFACE,
                     border_radius=12,
                     padding=10,
-                    shadow=ft.BoxShadow(
-                        spread_radius=1,
-                        blur_radius=10,
-                        color=ft.Colors.with_opacity(0.05, ft.Colors.BLACK),
-                    ),
+                    shadow=ELEVATION_1,
                 ),
             ],
             expand=True,
@@ -140,6 +135,7 @@ class CategoriasView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("ID")),
                                         ft.DataColumn(ft.Text("Nombre")),
@@ -150,11 +146,13 @@ class CategoriasView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.table_container.alignment = ft.alignment.top_left
+                self.table_container.alignment = ft.alignment.top_center
 
         except Exception as ex:
             self.table_container.content = ft.Column(
@@ -200,10 +198,9 @@ class CategoriasView:
         )
 
         self.dlg_error_text = ft.Text("", color=ERROR, size=13)
-        self.dlg_cancel_btn = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
-        self.dlg_save_btn = ft.ElevatedButton(
+        self.dlg_cancel_btn = GhostButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
+        self.dlg_save_btn = PrimaryButton(
             "Guardar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=ft.Colors.WHITE),
             on_click=lambda e: self.page.run_task(self._save_category),
         )
 
@@ -247,7 +244,7 @@ class CategoriasView:
             "descripcion": descripcion,
         }
 
-        self.dlg_save_btn.disabled = True
+        self.dlg_save_btn.set_loading(True)
         self.dlg_cancel_btn.disabled = True
         self.page.update()
 
@@ -261,12 +258,12 @@ class CategoriasView:
             await self._load_categorias()
         except APIError as ex:
             self.dlg_error_text.value = ex.message
-            self.dlg_save_btn.disabled = False
+            self.dlg_save_btn.set_loading(False)
             self.dlg_cancel_btn.disabled = False
             self.page.update()
         except Exception as ex:
             self.dlg_error_text.value = f"Error al guardar: {str(ex)}"
-            self.dlg_save_btn.disabled = False
+            self.dlg_save_btn.set_loading(False)
             self.dlg_cancel_btn.disabled = False
             self.page.update()
 
@@ -291,8 +288,8 @@ class CategoriasView:
                 self._show_toast("Error de conexión", ERROR)
                 await self._load_categorias()
 
-        btn_cancelar = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
-        btn_eliminar = ft.ElevatedButton("Eliminar", style=ft.ButtonStyle(bgcolor=ERROR, color=ft.Colors.WHITE), on_click=run_delete)
+        btn_cancelar = GhostButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
+        btn_eliminar = DestructiveButton("Eliminar", on_click=run_delete)
 
         confirm_dlg = ft.AlertDialog(
             title=ft.Text("Confirmar Eliminación"),
