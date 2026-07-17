@@ -33,7 +33,7 @@ from app.design_system import (
 )
 from app.components import ProductTile, CartLine
 from app.ui.inputs import FormField
-from app.ui.buttons import PrimaryButton
+from app.ui.buttons import PrimaryButton, SecondaryButton, DestructiveButton
 import datetime
 from app.utils import format_money, safe_float
 
@@ -391,9 +391,10 @@ class POSView:
                     ),
                     ft.Container(height=5),
                     # --- Boton COBRAR grande y siempre visible ---
-                    self.pay_btn,
+                    ft.Row([self.pay_btn]),
                 ],
                 spacing=5,
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
             ),
         )
 
@@ -1647,14 +1648,12 @@ class POSView:
             focused_border_color=PRIMARY,
             col={"xs": 6, "sm": 6, "md": 3},
         )
-        self.hist_search_btn = ft.ElevatedButton(
+        self.hist_search_btn = SecondaryButton(
             "Filtrar",
             icon=ft.Icons.FILTER_ALT,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=SURFACE),
             on_click=self._on_filter_sales,
-            height=48,
-            col={"xs": 12, "sm": 6, "md": 3},
         )
+        self.hist_search_btn.col = {"xs": 12, "sm": 6, "md": 3}
 
         self.sales_table_container = ft.Container(
             content=ft.ProgressRing(color=PRIMARY),
@@ -1806,6 +1805,7 @@ class POSView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Venta")),
                                         ft.DataColumn(ft.Text("Cliente")),
@@ -1819,11 +1819,13 @@ class POSView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.sales_table_container.alignment = ft.alignment.top_left
+                self.sales_table_container.alignment = ft.alignment.top_center
 
             # update pagination
             total_pages = max(
@@ -1847,8 +1849,12 @@ class POSView:
         self.page.update()
 
     async def _on_filter_sales(self, e):
+        self.hist_search_btn.set_loading(True)
+        self.page.update()
         self.sales_page = 1
         await self._load_sales()
+        self.hist_search_btn.set_loading(False)
+        self.page.update()
 
     async def _prev_sales_page(self, e):
         if self.sales_page > 1:
@@ -1925,13 +1931,12 @@ class POSView:
             def make_void_handler(s_id):
                 return lambda e: self._open_void_sale_modal(s_id)
 
-            void_btn = ft.ElevatedButton(
+            void_btn = DestructiveButton(
                 "Anular Venta",
                 icon=ft.Icons.DELETE_FOREVER,
-                style=ft.ButtonStyle(bgcolor=ERROR, color=SURFACE),
-                visible=is_admin and is_pagado,
                 on_click=make_void_handler(sale_id),
             )
+            void_btn.visible = is_admin and is_pagado
 
             content = ft.Column(
                 [
@@ -2061,9 +2066,9 @@ class POSView:
             focused_border_color=PRIMARY,
         )
         self.void_error = ft.Text("", color=ERROR, size=13)
-        self.void_confirm_btn = ft.ElevatedButton(
+        self.void_confirm_btn = DestructiveButton(
             "Confirmar Anulación",
-            style=ft.ButtonStyle(bgcolor=ERROR, color=SURFACE),
+            icon=ft.Icons.WARNING_AMBER,
             on_click=lambda e: self.page.run_task(self._submit_void_sale, sale_id),
         )
 
@@ -2101,7 +2106,7 @@ class POSView:
             self.page.update()
             return
 
-        self.void_confirm_btn.disabled = True
+        self.void_confirm_btn.set_loading(True)
         self.page.update()
 
         try:
@@ -2115,11 +2120,11 @@ class POSView:
             await self._load_sales()
         except APIError as ex:
             self.void_error.value = ex.message
-            self.void_confirm_btn.disabled = False
+            self.void_confirm_btn.set_loading(False)
             self.page.update()
         except Exception:
             self.void_error.value = "Error al conectar con la API"
-            self.void_confirm_btn.disabled = False
+            self.void_confirm_btn.set_loading(False)
             self.page.update()
 
     # --- TOAST/DIALOG HELPERS ---

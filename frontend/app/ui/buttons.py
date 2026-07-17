@@ -18,6 +18,8 @@ class PrimaryButton(ft.ElevatedButton):
     def __init__(self, text, *, on_click=None, icon=None,
                  full_width=False, loading=False, size="md", disabled=False):
         h = {"sm": 36, "md": 44, "lg": 52}[size]
+        self._original_text = text
+        self._original_icon = icon
         super().__init__(
             text, on_click=on_click, icon=icon,
             disabled=disabled or loading,
@@ -34,16 +36,41 @@ class PrimaryButton(ft.ElevatedButton):
         if full_width:
             self.expand = True
         if loading:
-            self.icon = ft.ProgressBar(width=16, height=16, color=BONE)
+            self.set_loading(True)
+
+    def set_loading(self, loading: bool):
+        self.disabled = loading
+        if loading:
+            self.text = ""
+            self.icon = None
+            self.content = ft.Row(
+                [
+                    ft.ProgressRing(width=16, height=16, stroke_width=2, color=BONE),
+                    ft.Text(self._original_text, color=BONE, weight=ft.FontWeight.W_500)
+                ],
+                alignment=ft.MainAxisAlignment.CENTER,
+                spacing=8,
+                tight=True,
+            )
+        else:
+            self.text = self._original_text
+            self.icon = self._original_icon
+            self.content = None
+        try:
+            self.update()
+        except Exception:
+            pass
 
 
 class SecondaryButton(ft.OutlinedButton):
     """Burgundy-outlined supporting action."""
     def __init__(self, text, *, on_click=None, icon=None, full_width=False,
-                 size="md", disabled=False):
+                 loading=False, size="md", disabled=False):
         h = {"sm": 36, "md": 44, "lg": 52}[size]
+        self._original_text = text
+        self._original_icon = icon
         super().__init__(
-            text, on_click=on_click, icon=icon, disabled=disabled, height=h,
+            text, on_click=on_click, icon=icon, disabled=disabled or loading, height=h,
             style=ft.ButtonStyle(
                 color=BURGUNDY,
                 side=ft.BorderSide(1, BURGUNDY),
@@ -54,6 +81,31 @@ class SecondaryButton(ft.OutlinedButton):
         )
         if full_width:
             self.expand = True
+        if loading:
+            self.set_loading(True)
+
+    def set_loading(self, loading: bool):
+        self.disabled = loading
+        if loading:
+            self.text = ""
+            self.icon = None
+            self.content = ft.Row(
+                [
+                    ft.ProgressRing(width=16, height=16, stroke_width=2, color=BURGUNDY),
+                    ft.Text(self._original_text, color=BURGUNDY, weight=ft.FontWeight.W_500)
+                ],
+                alignment=ft.MainAxisAlignment.CENTER,
+                spacing=8,
+                tight=True,
+            )
+        else:
+            self.text = self._original_text
+            self.icon = self._original_icon
+            self.content = None
+        try:
+            self.update()
+        except Exception:
+            pass
 
 
 class GhostButton(ft.TextButton):
@@ -66,11 +118,13 @@ class GhostButton(ft.TextButton):
 
 class DestructiveButton(ft.ElevatedButton):
     """Error-red destructive action (delete, void sale)."""
-    def __init__(self, text, *, on_click=None, icon=None, full_width=False, size="md",
-                 disabled=False):
+    def __init__(self, text, *, on_click=None, icon=None, full_width=False,
+                 loading=False, size="md", disabled=False):
         h = {"sm": 36, "md": 44, "lg": 52}[size]
+        self._original_text = text
+        self._original_icon = icon
         super().__init__(
-            text, on_click=on_click, icon=icon, disabled=disabled, height=h,
+            text, on_click=on_click, icon=icon, disabled=disabled or loading, height=h,
             style=ft.ButtonStyle(
                 bgcolor=_state_color(ERROR, "#8E1D17"),
                 color=BONE, elevation={ft.ControlState.DEFAULT: 2, ft.ControlState.HOVERED: 4},
@@ -80,3 +134,28 @@ class DestructiveButton(ft.ElevatedButton):
         )
         if full_width:
             self.expand = True
+        if loading:
+            self.set_loading(True)
+
+    def set_loading(self, loading: bool):
+        self.disabled = loading
+        if loading:
+            self.text = ""
+            self.icon = None
+            self.content = ft.Row(
+                [
+                    ft.ProgressRing(width=16, height=16, stroke_width=2, color=BONE),
+                    ft.Text(self._original_text, color=BONE, weight=ft.FontWeight.W_500)
+                ],
+                alignment=ft.MainAxisAlignment.CENTER,
+                spacing=8,
+                tight=True,
+            )
+        else:
+            self.text = self._original_text
+            self.icon = self._original_icon
+            self.content = None
+        try:
+            self.update()
+        except Exception:
+            pass

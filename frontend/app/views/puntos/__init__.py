@@ -15,6 +15,7 @@ from app.design_system import (
 )
 from app.components import SweetCoinBadge
 from app.ui.inputs import FormField, IntField
+from app.ui.buttons import PrimaryButton, GhostButton, DestructiveButton
 import datetime
 
 class PuntosView:
@@ -73,13 +74,12 @@ class PuntosView:
 
     # --- PROMOCIONES TAB ---
     def _build_promociones_tab(self):
-        self.new_promo_btn = ft.ElevatedButton(
+        self.new_promo_btn = PrimaryButton(
             "Nueva Promoción",
             icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._open_new_promo_modal,
-            visible=(app_state.user_role or "").lower() == "admin",
         )
+        self.new_promo_btn.visible = (app_state.user_role or "").lower() == "admin"
 
         self.promo_table_container = ft.Container(
             content=ft.ProgressRing(color=PRIMARY),
@@ -175,6 +175,7 @@ class PuntosView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Promoción")),
                                         ft.DataColumn(ft.Text("Descuento")),
@@ -188,11 +189,13 @@ class PuntosView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.promo_table_container.alignment = ft.alignment.top_left
+                self.promo_table_container.alignment = ft.alignment.top_center
         except Exception as ex:
             self.promo_table_container.content = ft.Text(f"Error al cargar promociones: {str(ex)}", color=ERROR)
         self.page.update()
@@ -261,9 +264,8 @@ class PuntosView:
         )
         
         self.dlg_p_error = ft.Text("", color=ERROR, size=13)
-        self.dlg_p_save_btn = ft.ElevatedButton(
+        self.dlg_p_save_btn = PrimaryButton(
             "Guardar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._save_promocion, e, data.get("id_promocion") if is_edit else None)
         )
 
@@ -282,14 +284,14 @@ class PuntosView:
                 scroll=ft.ScrollMode.AUTO,
             ),
             actions=[
-                ft.TextButton("Cancelar", on_click=lambda e: self.page.close(self.promo_dialog)),
+                GhostButton("Cancelar", on_click=lambda e: self.page.close(self.promo_dialog)),
                 self.dlg_p_save_btn,
             ]
         )
         self.page.open(self.promo_dialog)
 
     async def _save_promocion(self, e, promo_id=None):
-        self.dlg_p_save_btn.disabled = True
+        self.dlg_p_save_btn.set_loading(True)
         self.dlg_p_error.value = ""
         self.page.update()
 
@@ -301,7 +303,7 @@ class PuntosView:
 
         if not nomb:
             self.dlg_p_error.value = "El nombre es obligatorio."
-            self.dlg_p_save_btn.disabled = False
+            self.dlg_p_save_btn.set_loading(False)
             self.page.update()
             return
 
@@ -312,7 +314,7 @@ class PuntosView:
                 raise ValueError()
         except ValueError:
             self.dlg_p_error.value = "Valores numéricos de descuento (1-100) o costo inválidos."
-            self.dlg_p_save_btn.disabled = False
+            self.dlg_p_save_btn.set_loading(False)
             self.page.update()
             return
 
@@ -322,7 +324,7 @@ class PuntosView:
             datetime.datetime.strptime(fin_str, "%Y-%m-%d")
         except ValueError:
             self.dlg_p_error.value = "Las fechas deben tener el formato AAAA-MM-DD."
-            self.dlg_p_save_btn.disabled = False
+            self.dlg_p_save_btn.set_loading(False)
             self.page.update()
             return
 
@@ -344,11 +346,11 @@ class PuntosView:
             await self._load_promociones()
         except APIError as ex:
             self.dlg_p_error.value = ex.message
-            self.dlg_p_save_btn.disabled = False
+            self.dlg_p_save_btn.set_loading(False)
             self.page.update()
         except Exception:
             self.dlg_p_error.value = "Error al conectar con la API."
-            self.dlg_p_save_btn.disabled = False
+            self.dlg_p_save_btn.set_loading(False)
             self.page.update()
 
     async def _confirm_disable_promo(self, promo_id):
@@ -364,13 +366,13 @@ class PuntosView:
                 self.page.close(confirm_dlg)
                 self._show_toast(f"Error al desactivar: {str(ex)}", ERROR)
 
-        btn_cancel = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
-        btn_ok = ft.ElevatedButton("Desactivar", style=ft.ButtonStyle(bgcolor=ERROR, color=BONE), on_click=run_disable)
+        btn_cancelar = GhostButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
+        btn_ok = DestructiveButton("Desactivar", on_click=run_disable)
         
         confirm_dlg = ft.AlertDialog(
             title=ft.Text("Desactivar Promoción"),
             content=ft.Text("¿Está seguro de que desea desactivar esta promoción? Los clientes ya no podrán canjearla."),
-            actions=[btn_cancel, btn_ok]
+            actions=[btn_cancelar, btn_ok]
         )
         self.page.open(confirm_dlg)
 
@@ -391,14 +393,12 @@ class PuntosView:
             width=360, min_val=0,
         )
         self.cfg_error = ft.Text("", color=ERROR, size=13)
-        self.cfg_save_btn = ft.ElevatedButton(
+        self.cfg_save_btn = PrimaryButton(
             "Actualizar Configuración",
             icon=ft.Icons.SAVE,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._save_config, e),
-            width=360,
-            height=44,
         )
+        self.cfg_save_btn.width = 360
 
         self.config_container = ft.Container(
             content=ft.ProgressRing(color=PRIMARY),
@@ -438,7 +438,7 @@ class PuntosView:
         self.page.update()
 
     async def _save_config(self, e):
-        self.cfg_save_btn.disabled = True
+        self.cfg_save_btn.set_loading(True)
         self.cfg_error.value = ""
         self.page.update()
 
@@ -454,7 +454,7 @@ class PuntosView:
                 raise ValueError()
         except ValueError:
             self.cfg_error.value = "Valores ingresados inválidos."
-            self.cfg_save_btn.disabled = False
+            self.cfg_save_btn.set_loading(False)
             self.page.update()
             return
 
@@ -470,7 +470,7 @@ class PuntosView:
             await self._load_config()
         except Exception as ex:
             self.cfg_error.value = f"Error al guardar: {str(ex)}"
-            self.cfg_save_btn.disabled = False
+            self.cfg_save_btn.set_loading(False)
             self.page.update()
 
     # --- CONSULTA PUNTOS TAB ---
@@ -615,6 +615,7 @@ class PuntosView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Operación")),
                                         ft.DataColumn(ft.Text("Puntos")),
@@ -627,11 +628,13 @@ class PuntosView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.cons_table_container.alignment = ft.alignment.top_left
+                self.cons_table_container.alignment = ft.alignment.top_center
 
         except Exception as ex:
             self.cons_table_container.content = ft.Text(f"Error al cargar movimientos: {str(ex)}", color=ERROR)

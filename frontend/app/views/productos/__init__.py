@@ -14,7 +14,7 @@ from app.design_system import (
     ELEVATION_1,
     BURGUNDY_TINT,
 )
-
+from app.ui.buttons import PrimaryButton, SecondaryButton, GhostButton, DestructiveButton
 class ProductosView:
     def __init__(self, page: ft.Page):
         self.page = page
@@ -54,26 +54,21 @@ class ProductosView:
             col={"xs": 12, "sm": 4, "md": 2},
         )
 
-        self.search_btn = ft.ElevatedButton(
+        self.search_btn = SecondaryButton(
             "Buscar",
             icon=ft.Icons.SEARCH,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._on_search_submit,
-            height=48,
-            col={"xs": 6, "sm": 4, "md": 1.5},
         )
-        self.clear_btn = ft.ElevatedButton(
+        self.search_btn.col = {"xs": 6, "sm": 4, "md": 1.5}
+        self.clear_btn = SecondaryButton(
             "Limpiar",
             icon=ft.Icons.CLEAR,
-            style=ft.ButtonStyle(bgcolor=OUTLINE, color=TEXT_PRIMARY),
             on_click=self._on_search_clear,
-            height=48,
-            col={"xs": 6, "sm": 4, "md": 1.5},
         )
-        self.new_btn = ft.ElevatedButton(
+        self.clear_btn.col = {"xs": 6, "sm": 4, "md": 1.5}
+        self.new_btn = PrimaryButton(
             "Nuevo Producto",
             icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._open_create_modal,
         )
 
@@ -306,6 +301,7 @@ class ProductosView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Código")),
                                         ft.DataColumn(ft.Text("Nombre")),
@@ -320,11 +316,13 @@ class ProductosView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.table_container.alignment = ft.alignment.top_left
+                self.table_container.alignment = ft.alignment.top_center
 
             # Update pagination controls
             total_paginas = max(1, (self.total_productos + self.limite - 1) // self.limite)
@@ -456,10 +454,9 @@ class ProductosView:
         )
 
         self.dlg_error_text = ft.Text("", color=ERROR, size=13)
-        self.dlg_cancel_btn = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
-        self.dlg_save_btn = ft.ElevatedButton(
+        self.dlg_cancel_btn = GhostButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
+        self.dlg_save_btn = PrimaryButton(
             "Guardar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._save_product),
         )
 
@@ -540,7 +537,7 @@ class ProductosView:
             "estado": estado,
         }
 
-        self.dlg_save_btn.disabled = True
+        self.dlg_save_btn.set_loading(True)
         self.dlg_cancel_btn.disabled = True
         self.page.update()
 
@@ -554,12 +551,12 @@ class ProductosView:
             await self._load_productos()
         except APIError as ex:
             self.dlg_error_text.value = ex.message
-            self.dlg_save_btn.disabled = False
+            self.dlg_save_btn.set_loading(False)
             self.dlg_cancel_btn.disabled = False
             self.page.update()
         except Exception as ex:
             self.dlg_error_text.value = f"Error al guardar: {str(ex)}"
-            self.dlg_save_btn.disabled = False
+            self.dlg_save_btn.set_loading(False)
             self.dlg_cancel_btn.disabled = False
             self.page.update()
 
@@ -584,8 +581,8 @@ class ProductosView:
                 self._show_toast("Error de conexión", ERROR)
                 await self._load_productos()
 
-        btn_cancelar = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
-        btn_desactivar = ft.ElevatedButton("Desactivar", style=ft.ButtonStyle(bgcolor=ERROR, color=BONE), on_click=run_delete)
+        btn_cancelar = GhostButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
+        btn_desactivar = DestructiveButton("Desactivar", on_click=run_delete)
 
         confirm_dlg = ft.AlertDialog(
             title=ft.Text("Confirmar Desactivación de Producto"),

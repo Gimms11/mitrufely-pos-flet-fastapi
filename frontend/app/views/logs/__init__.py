@@ -282,6 +282,7 @@ class LogsView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("ID")),
                                         ft.DataColumn(ft.Text("Usuario")),
@@ -295,11 +296,13 @@ class LogsView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.table_container.alignment = ft.alignment.top_left
+                self.table_container.alignment = ft.alignment.top_center
 
             # update pagination
             total_pages = max(1, (self.total_logs + self.logs_limit - 1) // self.logs_limit)

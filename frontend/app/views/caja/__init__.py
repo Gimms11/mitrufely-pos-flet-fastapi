@@ -21,6 +21,7 @@ from app.design_system import (
 )
 from app.components import StatCard
 from app.ui.inputs import FormField, MoneyField
+from app.ui.buttons import PrimaryButton, GhostButton, DestructiveButton
 import datetime
 from app.utils import format_money
 
@@ -154,12 +155,10 @@ class CajaView:
             size=13,
             weight=ft.FontWeight.BOLD if not has_active_cajas else ft.FontWeight.NORMAL,
         )
-        self.abrir_btn = ft.ElevatedButton(
+        self.abrir_btn = PrimaryButton(
             "Abrir Turno de Caja",
             icon=ft.Icons.PLAY_ARROW,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._abrir_turno, e),
-            height=44,
             disabled=not has_active_cajas,
         )
 
@@ -213,12 +212,10 @@ class CajaView:
             hint="Ingrese el monto físico contado...",
         )
         self.cierre_error_text = ft.Text("", color=ERROR, size=13)
-        self.cerrar_btn = ft.ElevatedButton(
+        self.cerrar_btn = DestructiveButton(
             "Cerrar Turno (Realizar Cuadre)",
             icon=ft.Icons.LOCK,
-            style=ft.ButtonStyle(bgcolor=ERROR, color=BONE),
             on_click=lambda e: self.page.run_task(self._cerrar_turno, e),
-            height=44,
         )
 
         info_cards = ft.ResponsiveRow(
@@ -338,7 +335,7 @@ class CajaView:
 
     # --- APERTURA / CIERRE HANDLERS ---
     async def _abrir_turno(self, e):
-        self.abrir_btn.disabled = True
+        self.abrir_btn.set_loading(True)
         self.abrir_error_text.value = ""
         self.page.update()
 
@@ -347,7 +344,7 @@ class CajaView:
 
         if not caja_id_str or caja_id_str == "-1":
             self.abrir_error_text.value = "Debe seleccionar una caja física activa válida."
-            self.abrir_btn.disabled = False
+            self.abrir_btn.set_loading(False)
             self.page.update()
             return
 
@@ -358,7 +355,7 @@ class CajaView:
                 raise ValueError()
         except ValueError:
             self.abrir_error_text.value = "Saldo inicial debe ser un número positivo."
-            self.abrir_btn.disabled = False
+            self.abrir_btn.set_loading(False)
             self.page.update()
             return
 
@@ -370,15 +367,15 @@ class CajaView:
             await self._load_turno_actual()
         except APIError as ex:
             self.abrir_error_text.value = ex.message
-            self.abrir_btn.disabled = False
+            self.abrir_btn.set_loading(False)
             self.page.update()
         except Exception:
             self.abrir_error_text.value = "Error al conectar con la API de Caja."
-            self.abrir_btn.disabled = False
+            self.abrir_btn.set_loading(False)
             self.page.update()
 
     async def _cerrar_turno(self, e):
-        self.cerrar_btn.disabled = True
+        self.cerrar_btn.set_loading(True)
         self.cierre_error_text.value = ""
         self.page.update()
 
@@ -391,7 +388,7 @@ class CajaView:
             self.cierre_error_text.value = (
                 "Ingrese un saldo final real válido y positivo."
             )
-            self.cerrar_btn.disabled = False
+            self.cerrar_btn.set_loading(False)
             self.page.update()
             return
 
@@ -405,11 +402,11 @@ class CajaView:
             await self._load_turno_actual()
         except APIError as ex:
             self.cierre_error_text.value = ex.message
-            self.cerrar_btn.disabled = False
+            self.cerrar_btn.set_loading(False)
             self.page.update()
         except Exception:
             self.cierre_error_text.value = "Error de conexión con la API de cierre."
-            self.cerrar_btn.disabled = False
+            self.cerrar_btn.set_loading(False)
             self.page.update()
 
     def _show_cierre_cuadre_dialog(self, shift):
@@ -517,14 +514,12 @@ class CajaView:
             on_click=lambda e: self.page.open(self.hist_picker_date),
             col={"xs": 12, "sm": 4, "md": 4},
         )
-        self.hist_filter_btn = ft.ElevatedButton(
+        self.hist_filter_btn = PrimaryButton(
             "Filtrar",
             icon=ft.Icons.FILTER_ALT,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._on_filter_turnos,
-            height=48,
-            col={"xs": 12, "sm": 6, "md": 2},
         )
+        self.hist_filter_btn.col = {"xs": 12, "sm": 6, "md": 2}
 
         self.hist_table_container = ft.Container(
             content=ft.ProgressRing(color=PRIMARY),
@@ -678,6 +673,7 @@ class CajaView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Turno")),
                                         ft.DataColumn(ft.Text("Caja")),
@@ -693,11 +689,13 @@ class CajaView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.hist_table_container.alignment = ft.alignment.top_left
+                self.hist_table_container.alignment = ft.alignment.top_center
 
             # update pagination
             total_pages = max(
@@ -788,8 +786,12 @@ class CajaView:
         self.page.open(dlg)
 
     async def _on_filter_turnos(self, e):
+        self.hist_filter_btn.set_loading(True)
+        self.page.update()
         self.turnos_page = 1
         await self._load_turnos_history()
+        self.hist_filter_btn.set_loading(False)
+        self.page.update()
 
     async def _prev_turnos_page(self, e):
         if self.turnos_page > 1:
@@ -815,12 +817,10 @@ class CajaView:
         )
         self.new_caja_name.expand = True
         self.add_caja_error = ft.Text("", color=ERROR, size=13)
-        self.add_caja_btn = ft.ElevatedButton(
+        self.add_caja_btn = PrimaryButton(
             "Crear Caja",
             icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._create_new_caja, e),
-            height=44,
         )
 
         self.admin_cajas_container = ft.Container(
@@ -899,31 +899,40 @@ class CajaView:
 
                 self.admin_cajas_container.content = ft.ListView(
                     [
-                        ft.DataTable(
-                            columns=[
-                                ft.DataColumn(ft.Text("ID")),
-                                ft.DataColumn(ft.Text("Nombre de Caja")),
-                                ft.DataColumn(ft.Text("Estado")),
-                                ft.DataColumn(ft.Text("Acción")),
+                        ft.Row(
+                            [
+                                ft.DataTable(
+                                    expand=True,
+                                    columns=[
+                                        ft.DataColumn(ft.Text("ID")),
+                                        ft.DataColumn(ft.Text("Nombre de Caja")),
+                                        ft.DataColumn(ft.Text("Estado")),
+                                        ft.DataColumn(ft.Text("Acción")),
+                                    ],
+                                    rows=rows,
+                                )
                             ],
-                            rows=rows,
+                            scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
+                self.admin_cajas_container.alignment = ft.alignment.top_center
         except Exception as ex:
             self.admin_cajas_container.content = ft.Text(f"Error al cargar cajas: {str(ex)}", color=ERROR)
         self.page.update()
 
     async def _create_new_caja(self, e):
-        self.add_caja_btn.disabled = True
+        self.add_caja_btn.set_loading(True)
         self.add_caja_error.value = ""
         self.page.update()
 
         name = (self.new_caja_name.value or "").strip()
         if not name:
             self.add_caja_error.value = "El nombre de la caja no puede estar vacío."
-            self.add_caja_btn.disabled = False
+            self.add_caja_btn.set_loading(False)
             self.page.update()
             return
 
@@ -937,7 +946,7 @@ class CajaView:
         except Exception as ex:
             self.add_caja_error.value = f"Error al conectar con la API: {str(ex)}"
 
-        self.add_caja_btn.disabled = False
+        self.add_caja_btn.set_loading(False)
         self.page.update()
 
     async def _toggle_caja(self, box_id):

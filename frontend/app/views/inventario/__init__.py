@@ -15,7 +15,7 @@ from app.design_system import (
 )
 from app.ui.data import Badge
 import datetime
-
+from app.ui.buttons import PrimaryButton, GhostButton, DestructiveButton
 class InventarioView:
     def __init__(self, page: ft.Page):
         self.page = page
@@ -83,10 +83,9 @@ class InventarioView:
             col={"xs": 12, "sm": 6, "md": 6},
         )
 
-        self.new_lote_btn = ft.ElevatedButton(
+        self.new_lote_btn = PrimaryButton(
             "Registrar Lote",
             icon=ft.Icons.ADD_BOX,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._open_new_lote_modal,
         )
 
@@ -225,6 +224,7 @@ class InventarioView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Lote")),
                                         ft.DataColumn(ft.Text("Producto")),
@@ -239,11 +239,13 @@ class InventarioView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.lotes_table_container.alignment = ft.alignment.top_left
+                self.lotes_table_container.alignment = ft.alignment.top_center
 
         except Exception as ex:
             self.lotes_table_container.content = ft.Column(
@@ -327,10 +329,9 @@ class InventarioView:
         )
 
         self.dlg_lote_error_text = ft.Text("", color=ERROR, size=13)
-        self.dlg_lote_cancel_btn = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(self.lote_dialog))
-        self.dlg_lote_save_btn = ft.ElevatedButton(
+        self.dlg_lote_cancel_btn = GhostButton("Cancelar", on_click=lambda e: self.page.close(self.lote_dialog))
+        self.dlg_lote_save_btn = PrimaryButton(
             "Registrar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._save_lote),
         )
 
@@ -400,7 +401,7 @@ class InventarioView:
         if fecha_ingreso:
             payload["fecha_ingreso"] = fecha_ingreso
 
-        self.dlg_lote_save_btn.disabled = True
+        self.dlg_lote_save_btn.set_loading(True)
         self.dlg_lote_cancel_btn.disabled = True
         self.page.update()
 
@@ -411,12 +412,12 @@ class InventarioView:
             await self._load_lotes()
         except APIError as ex:
             self.dlg_lote_error_text.value = ex.message
-            self.dlg_lote_save_btn.disabled = False
+            self.dlg_lote_save_btn.set_loading(False)
             self.dlg_lote_cancel_btn.disabled = False
             self.page.update()
         except Exception as ex:
             self.dlg_lote_error_text.value = f"Error al guardar: {str(ex)}"
-            self.dlg_lote_save_btn.disabled = False
+            self.dlg_lote_save_btn.set_loading(False)
             self.dlg_lote_cancel_btn.disabled = False
             self.page.update()
 
@@ -441,8 +442,8 @@ class InventarioView:
                 self._show_toast("Error de conexión", ERROR)
                 await self._load_lotes()
 
-        btn_cancelar = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
-        btn_eliminar = ft.ElevatedButton("Eliminar", style=ft.ButtonStyle(bgcolor=ERROR, color=BONE), on_click=run_delete)
+        btn_cancelar = GhostButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
+        btn_eliminar = DestructiveButton("Eliminar", on_click=run_delete)
 
         confirm_dlg = ft.AlertDialog(
             title=ft.Text("Confirmar Eliminación de Lote"),
@@ -608,6 +609,7 @@ class InventarioView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("ID")),
                                         ft.DataColumn(ft.Text("Producto")),
@@ -621,11 +623,13 @@ class InventarioView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.kardex_table_container.alignment = ft.alignment.top_left
+                self.kardex_table_container.alignment = ft.alignment.top_center
 
         except Exception as ex:
             self.kardex_table_container.content = ft.Column(

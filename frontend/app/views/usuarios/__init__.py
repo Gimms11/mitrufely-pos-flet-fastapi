@@ -11,7 +11,7 @@ from app.design_system import (
     ERROR,
     ELEVATION_1,
 )
-
+from app.ui.buttons import PrimaryButton, GhostButton
 class UsuariosView:
     def __init__(self, page: ft.Page):
         self.page = page
@@ -30,10 +30,9 @@ class UsuariosView:
         }
 
     def build(self):
-        self.new_btn = ft.ElevatedButton(
+        self.new_btn = PrimaryButton(
             "Nuevo Usuario",
             icon=ft.Icons.PERSON_ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._open_create_modal,
         )
 
@@ -157,6 +156,7 @@ class UsuariosView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("ID")),
                                         ft.DataColumn(ft.Text("Nombres")),
@@ -170,11 +170,13 @@ class UsuariosView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.table_container.alignment = ft.alignment.top_left
+                self.table_container.alignment = ft.alignment.top_center
 
         except Exception as ex:
             self.table_container.content = ft.Column(
@@ -261,10 +263,9 @@ class UsuariosView:
         )
 
         self.dlg_error_text = ft.Text("", color=ERROR, size=13)
-        self.dlg_cancel_btn = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
-        self.dlg_save_btn = ft.ElevatedButton(
+        self.dlg_cancel_btn = GhostButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
+        self.dlg_save_btn = PrimaryButton(
             "Guardar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._save_user),
         )
 
@@ -346,7 +347,7 @@ class UsuariosView:
         if (password or "").strip():
             payload["password"] = password.strip()
 
-        self.dlg_save_btn.disabled = True
+        self.dlg_save_btn.set_loading(True)
         self.dlg_cancel_btn.disabled = True
         self.page.update()
 
@@ -360,12 +361,12 @@ class UsuariosView:
             await self._load_usuarios()
         except APIError as ex:
             self.dlg_error_text.value = ex.message
-            self.dlg_save_btn.disabled = False
+            self.dlg_save_btn.set_loading(False)
             self.dlg_cancel_btn.disabled = False
             self.page.update()
         except Exception as ex:
             self.dlg_error_text.value = f"Error al guardar: {str(ex)}"
-            self.dlg_save_btn.disabled = False
+            self.dlg_save_btn.set_loading(False)
             self.dlg_cancel_btn.disabled = False
             self.page.update()
 

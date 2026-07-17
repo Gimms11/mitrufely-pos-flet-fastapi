@@ -13,7 +13,7 @@ from app.design_system import (
     ELEVATION_1,
 )
 import datetime
-
+from app.ui.buttons import PrimaryButton, GhostButton, DestructiveButton
 class ClientesView:
     def __init__(self, page: ft.Page):
         self.page = page
@@ -46,10 +46,9 @@ class ClientesView:
             on_click=self._on_search_clear,
             tooltip="Limpiar búsqueda",
         )
-        self.new_btn = ft.ElevatedButton(
+        self.new_btn = PrimaryButton(
             "Nuevo Cliente",
             icon=ft.Icons.ADD,
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=self._open_create_modal,
         )
 
@@ -225,6 +224,7 @@ class ClientesView:
                         ft.Row(
                             [
                                 ft.DataTable(
+                                    expand=True,
                                     columns=[
                                         ft.DataColumn(ft.Text("Tipo Doc")),
                                         ft.DataColumn(ft.Text("Documento")),
@@ -238,11 +238,13 @@ class ClientesView:
                                 )
                             ],
                             scroll=ft.ScrollMode.AUTO,
+                            expand=True,
+                            alignment=ft.MainAxisAlignment.CENTER,
                         )
                     ],
                     expand=True,
                 )
-                self.table_container.alignment = ft.alignment.top_left
+                self.table_container.alignment = ft.alignment.top_center
 
             # Update pagination controls
             total_paginas = max(1, (self.total_clientes + self.limite - 1) // self.limite)
@@ -464,9 +466,8 @@ class ClientesView:
         )
 
         self.dlg_error_text = ft.Text("", color=ERROR, size=13)
-        self.dlg_save_btn = ft.ElevatedButton(
+        self.dlg_save_btn = PrimaryButton(
             "Guardar",
-            style=ft.ButtonStyle(bgcolor=PRIMARY, color=BONE),
             on_click=lambda e: self.page.run_task(self._save_client),
         )
 
@@ -489,7 +490,7 @@ class ClientesView:
             scroll=ft.ScrollMode.AUTO,
         )
 
-        self.dlg_cancel_btn = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
+        self.dlg_cancel_btn = GhostButton("Cancelar", on_click=lambda e: self.page.close(self.dialog))
         self.dialog = ft.AlertDialog(
             title=ft.Text("Editar Cliente" if is_edit else "Nuevo Cliente"),
             content=content,
@@ -574,7 +575,7 @@ class ClientesView:
             "referencia": ref,
         }
 
-        self.dlg_save_btn.disabled = True
+        self.dlg_save_btn.set_loading(True)
         self.dlg_cancel_btn.disabled = True
         self.page.update()
 
@@ -590,12 +591,12 @@ class ClientesView:
             await self._load_clientes()
         except APIError as ex:
             self.dlg_error_text.value = ex.message
-            self.dlg_save_btn.disabled = False
+            self.dlg_save_btn.set_loading(False)
             self.dlg_cancel_btn.disabled = False
             self.page.update()
         except Exception as ex:
             self.dlg_error_text.value = f"Error al guardar: {str(ex)}"
-            self.dlg_save_btn.disabled = False
+            self.dlg_save_btn.set_loading(False)
             self.dlg_cancel_btn.disabled = False
             self.page.update()
 
@@ -620,8 +621,8 @@ class ClientesView:
                 self._show_toast("Error de conexión", ERROR)
                 await self._load_clientes()
 
-        btn_cancelar = ft.TextButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
-        btn_eliminar = ft.ElevatedButton("Eliminar", style=ft.ButtonStyle(bgcolor=ERROR, color=BONE), on_click=run_delete)
+        btn_cancelar = GhostButton("Cancelar", on_click=lambda e: self.page.close(confirm_dlg))
+        btn_eliminar = DestructiveButton("Eliminar", on_click=run_delete)
 
         confirm_dlg = ft.AlertDialog(
             title=ft.Text("Confirmar Eliminación"),

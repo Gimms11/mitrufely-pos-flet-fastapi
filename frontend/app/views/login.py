@@ -115,7 +115,7 @@ class LoginView:
                     self.password_field,
                     self.error_text,
                     self.loading_indicator,
-                    self.login_btn,
+                    ft.Row([self.login_btn]),
                 ],
             ),
         )

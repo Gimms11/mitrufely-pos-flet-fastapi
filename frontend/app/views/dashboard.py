@@ -234,6 +234,7 @@ class DashboardView:
                 )
             self.top_products_col.controls = [
                 ft.DataTable(
+                    expand=True,
                     columns=[
                         ft.DataColumn(ft.Text("Producto")),
                         ft.DataColumn(ft.Text("Cant.")),
